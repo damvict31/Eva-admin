@@ -1591,6 +1591,26 @@
             width: 100px;
         }
 
+        .subject-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .master-delete-btn {
+            padding: 4px 10px;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: var(--radius-sm);
+            font-size: 11px;
+            font-weight: 600;
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+        }
+        .master-delete-btn:hover {
+            background: #fecaca;
+        }
+
         @media (max-width: 768px) {
             .top-nav { padding: 12px 16px; }
             .top-nav .brand h2 { font-size: 16px; }
@@ -2274,8 +2294,616 @@
     </div>
 
     <!-- ========================================
-    MODALS (same as before - omitted for brevity, but they are all here)
+    MODALS
     ======================================== -->
+
+    <!-- STUDENT MODAL -->
+    <div class="modal-overlay" id="student-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="student-modal-title">Add Student</h2>
+                <span class="modal-close" onclick="closeModal('student-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="student-form" onsubmit="saveStudent(event)">
+                    <input type="hidden" id="student-id" value="" />
+                    <div class="form-group">
+                        <label for="student-name">Full Name *</label>
+                        <input type="text" id="student-name" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="student-email">Email *</label>
+                        <input type="email" id="student-email" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="student-cohort">Cohort *</label>
+                        <select id="student-cohort" class="form-control" required>
+                            <option value="">Select cohort...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="student-password">Password</label>
+                        <input type="password" id="student-password" class="form-control" placeholder="Temp123! (only for new students)" />
+                        <span class="help-text">Leave blank to keep current password for existing students</span>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('student-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Student</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- COHORT MODAL -->
+    <div class="modal-overlay" id="cohort-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="cohort-modal-title">New Cohort</h2>
+                <span class="modal-close" onclick="closeModal('cohort-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="cohort-form" onsubmit="saveCohort(event)">
+                    <input type="hidden" id="cohort-id" value="" />
+                    <div class="form-group">
+                        <label for="cohort-name">Cohort Name *</label>
+                        <input type="text" id="cohort-name" class="form-control" placeholder="e.g., UTME 2027" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="cohort-display">Display Name *</label>
+                        <input type="text" id="cohort-display" class="form-control" placeholder="e.g., EVA UTME 2027" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="cohort-description">Description</label>
+                        <textarea id="cohort-description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cohort-start">Start Date</label>
+                            <input type="date" id="cohort-start" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label for="cohort-end">End Date</label>
+                            <input type="date" id="cohort-end" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="cohort-status">Status</label>
+                        <select id="cohort-status" class="form-control">
+                            <option value="active">Active</option>
+                            <option value="upcoming">Upcoming</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('cohort-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Cohort</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUESTION MODAL -->
+    <div class="modal-overlay" id="question-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="question-modal-title">New Question</h2>
+                <span class="modal-close" onclick="closeModal('question-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="question-form" onsubmit="saveQuestion(event)">
+                    <input type="hidden" id="question-id" value="" />
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="question-subject">Subject *</label>
+                            <select id="question-subject" class="form-control" required>
+                                <option value="">Select subject...</option>
+                                <option value="Mathematics">Mathematics</option>
+                                <option value="English">English</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Chemistry">Chemistry</option>
+                                <option value="Biology">Biology</option>
+                                <option value="Economics">Economics</option>
+                                <option value="Government">Government</option>
+                                <option value="Literature">Literature</option>
+                                <option value="CRS">CRS</option>
+                                <option value="IRS">IRS</option>
+                                <option value="Geography">Geography</option>
+                                <option value="History">History</option>
+                                <option value="Commerce">Commerce</option>
+                                <option value="Accounting">Accounting</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="question-topic">Topic</label>
+                            <input type="text" id="question-topic" class="form-control" placeholder="e.g., Quadratic Equations" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="question-text">Question Text *</label>
+                        <textarea id="question-text" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Options *</label>
+                        <div id="options-container"></div>
+                        <div style="display: flex; gap: 8px; margin-top: 8px;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="addOption()">Add Option</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="removeLastOption()">Remove Last</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="question-explanation">Explanation (Optional)</label>
+                        <textarea id="question-explanation" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="question-year">Year</label>
+                            <input type="number" id="question-year" class="form-control" placeholder="e.g., 2023" />
+                        </div>
+                        <div class="form-group">
+                            <label for="question-difficulty">Difficulty</label>
+                            <select id="question-difficulty" class="form-control">
+                                <option value="easy">Easy</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="hard">Hard</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="question-type">Question Type</label>
+                        <select id="question-type" class="form-control">
+                            <option value="objective">Objective</option>
+                            <option value="theory">Theory</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="question-image">Image (Optional)</label>
+                        <input type="file" id="question-image" class="form-control" accept="image/*" onchange="previewQuestionImage(this)" />
+                        <img id="question-image-preview" class="image-preview" src="" alt="Question image preview" />
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('question-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Question</button>
+                        <button type="button" class="btn btn-success" onclick="saveAndAddMore()">Save & Add More</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUIZ MODAL -->
+    <div class="modal-overlay" id="quiz-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="quiz-modal-title">New Quiz</h2>
+                <span class="modal-close" onclick="closeModal('quiz-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="quiz-form" onsubmit="saveQuiz(event)">
+                    <input type="hidden" id="quiz-id" value="" />
+                    <div class="form-group">
+                        <label for="quiz-name">Quiz Name *</label>
+                        <input type="text" id="quiz-name" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="quiz-description">Description</label>
+                        <textarea id="quiz-description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="quiz-subject">Subject</label>
+                            <select id="quiz-subject" class="form-control">
+                                <option value="General">General</option>
+                                <option value="Mathematics">Mathematics</option>
+                                <option value="English">English</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Chemistry">Chemistry</option>
+                                <option value="Biology">Biology</option>
+                                <option value="Economics">Economics</option>
+                                <option value="Government">Government</option>
+                                <option value="Literature">Literature</option>
+                                <option value="CRS">CRS</option>
+                                <option value="IRS">IRS</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="quiz-year">Year</label>
+                            <input type="number" id="quiz-year" class="form-control" placeholder="e.g., 2023" />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="quiz-time-limit">Time Limit (minutes)</label>
+                            <input type="number" id="quiz-time-limit" class="form-control" value="30" />
+                        </div>
+                        <div class="form-group">
+                            <label for="quiz-status">Status</label>
+                            <select id="quiz-status" class="form-control">
+                                <option value="draft">Draft</option>
+                                <option value="published">Published</option>
+                                <option value="archived">Archived</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="quiz-start-date">Start Date</label>
+                            <input type="datetime-local" id="quiz-start-date" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label for="quiz-end-date">End Date</label>
+                            <input type="datetime-local" id="quiz-end-date" class="form-control" />
+                        </div>
+                    </div>
+
+                    <hr style="margin: 16px 0; border-color: var(--gray-200);" />
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                        <h4 style="font-size: 15px;">Quiz Questions</h4>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="openAddCustomQuestion()">
+                                <i class="fas fa-plus"></i> Custom Question
+                            </button>
+                            <button type="button" class="btn btn-success btn-sm" onclick="openAddExistingModal()">
+                                <i class="fas fa-database"></i> From Bank
+                            </button>
+                        </div>
+                    </div>
+                    <div id="quiz-questions-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 8px;">
+                        <div class="text-center" style="padding: 20px; color: var(--gray-400);">No questions added yet. Click "Custom Question" or "From Bank" to add.</div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('quiz-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Quiz</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD CUSTOM QUESTION (for quiz) -->
+    <div class="modal-overlay" id="add-question-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Add Custom Question</h2>
+                <span class="modal-close" onclick="closeModal('add-question-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="add-question-form" onsubmit="saveCustomQuizQuestion(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="add-question-subject">Subject *</label>
+                            <select id="add-question-subject" class="form-control" required onchange="updateCustomTopicDropdown()">
+                                <option value="">Select subject...</option>
+                                <option value="Mathematics">Mathematics</option>
+                                <option value="English">English</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Chemistry">Chemistry</option>
+                                <option value="Biology">Biology</option>
+                                <option value="Economics">Economics</option>
+                                <option value="Government">Government</option>
+                                <option value="Literature">Literature</option>
+                                <option value="CRS">CRS</option>
+                                <option value="IRS">IRS</option>
+                                <option value="Geography">Geography</option>
+                                <option value="History">History</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add-question-topic">Topic *</label>
+                            <select id="add-question-topic" class="form-control" required>
+                                <option value="">Select topic...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-question-text">Question Text *</label>
+                        <textarea id="add-question-text" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Options *</label>
+                        <div id="add-options-container"></div>
+                        <div style="display: flex; gap: 8px; margin-top: 8px;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="addQuizOption()">Add Option</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="removeLastQuizOption()">Remove Last</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-question-explanation">Explanation (Optional)</label>
+                        <textarea id="add-question-explanation" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="add-question-year">Year</label>
+                            <input type="number" id="add-question-year" class="form-control" placeholder="e.g., 2023" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-question-image">Image (Optional)</label>
+                        <input type="file" id="add-question-image" class="form-control" accept="image/*" onchange="previewAddQuestionImage(this)" />
+                        <img id="add-question-image-preview" class="image-preview" src="" alt="Question image preview" />
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('add-question-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Add to Quiz</button>
+                        <button type="button" class="btn btn-success" onclick="saveAndAddMoreQuizQuestion()">Add & More</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD EXISTING QUESTIONS (for quiz) -->
+    <div class="modal-overlay" id="add-existing-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Add Questions from Bank</h2>
+                <span class="modal-close" onclick="closeModal('add-existing-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="filter-bar">
+                    <div class="filter-group">
+                        <label for="filter-subject">Subject</label>
+                        <select id="filter-subject" class="form-control" onchange="applyExistingFilters()">
+                            <option value="">All Subjects</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-topic">Topic</label>
+                        <select id="filter-topic" class="form-control" onchange="applyExistingFilters()">
+                            <option value="">All Topics</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-year">Year</label>
+                        <select id="filter-year" class="form-control" onchange="applyExistingFilters()">
+                            <option value="">All Years</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="clearExistingFilters()">Clear</button>
+                    </div>
+                </div>
+
+                <div class="select-all-row">
+                    <input type="checkbox" id="select-all-existing" onchange="toggleAllExistingQuestions()" />
+                    <label for="select-all-existing">Select All</label>
+                    <span class="result-count" id="existing-result-count">0 questions</span>
+                    <span style="font-size: 12px; color: var(--gray-500);">Selected: <span id="selected-count">0</span></span>
+                </div>
+
+                <div id="existing-questions-list" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 8px;">
+                    <div class="text-center" style="padding: 20px; color: var(--gray-400);">Loading questions...</div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('add-existing-modal')">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addSelectedExistingQuestions()">Add Selected</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMPORT MODAL -->
+    <div class="modal-overlay" id="import-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Import Questions</h2>
+                <span class="modal-close" onclick="closeModal('import-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="import-options">
+                    <button type="button" class="import-type active" data-type="csv" onclick="setImportType('csv')">
+                        <i class="fas fa-file-csv"></i> CSV/Excel
+                    </button>
+                    <button type="button" class="import-type" data-type="pdf" onclick="setImportType('pdf')">
+                        <i class="fas fa-file-pdf"></i> PDF
+                    </button>
+                    <button type="button" class="import-type" data-type="word" onclick="setImportType('word')">
+                        <i class="fas fa-file-word"></i> Word
+                    </button>
+                </div>
+
+                <div class="template-download">
+                    <p><i class="fas fa-download"></i> Download template to see the required format</p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn-download" onclick="downloadTemplate('csv')"><i class="fas fa-file-csv"></i> CSV</button>
+                        <button class="btn-download" onclick="downloadTemplate('excel')"><i class="fas fa-file-excel"></i> Excel</button>
+                        <button class="btn-download" onclick="downloadTemplate('pdf')"><i class="fas fa-file-pdf"></i> PDF</button>
+                        <button class="btn-download" onclick="downloadTemplate('word')"><i class="fas fa-file-word"></i> Word</button>
+                    </div>
+                </div>
+
+                <div class="drop-zone" id="drop-zone">
+                    <div class="drop-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                    <div class="drop-text">Drag & drop your file here, or <strong>click to browse</strong></div>
+                    <div style="font-size: 12px; color: var(--gray-400); margin-top: 8px;" id="import-supported-formats">Supported formats: CSV, Excel (.xlsx, .xls)</div>
+                </div>
+                <input type="file" id="import-file" class="form-control" style="display: none;" accept=".csv,.xlsx,.xls" onchange="previewImportFile(this)" />
+
+                <div class="file-info-display" id="file-info-display">
+                    <div class="file-icon"><i class="fas fa-file"></i></div>
+                    <div class="file-details">
+                        <div class="file-name" id="file-name-display">file.csv</div>
+                        <div class="file-size" id="file-size-display">0 KB</div>
+                    </div>
+                </div>
+
+                <div class="import-preview" id="import-preview">
+                    <div id="import-preview-content"></div>
+                </div>
+
+                <div class="progress-container" id="progress-container">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progress-bar-fill">0%</div>
+                    </div>
+                    <div class="progress-status" id="progress-status">Ready to import</div>
+                    <div class="progress-stats">
+                        <span id="progress-success">0 imported</span>
+                        <span id="progress-failed">0 failed</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('import-modal')">Cancel</button>
+                    <button type="button" class="btn btn-success import-btn" id="import-btn" onclick="importQuestions()" disabled>
+                        <i class="fas fa-check"></i> Import All Questions
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMPORT QUIZ MODAL -->
+    <div class="modal-overlay" id="import-quiz-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Import Questions to Quiz</h2>
+                <span class="modal-close" onclick="closeModal('import-quiz-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="import-options">
+                    <button type="button" class="import-type active" data-type="csv" onclick="setImportType('csv')">
+                        <i class="fas fa-file-csv"></i> CSV/Excel
+                    </button>
+                    <button type="button" class="import-type" data-type="pdf" onclick="setImportType('pdf')">
+                        <i class="fas fa-file-pdf"></i> PDF
+                    </button>
+                    <button type="button" class="import-type" data-type="word" onclick="setImportType('word')">
+                        <i class="fas fa-file-word"></i> Word
+                    </button>
+                </div>
+
+                <div class="drop-zone" id="import-quiz-drop-zone">
+                    <div class="drop-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                    <div class="drop-text">Drag & drop your file here, or <strong>click to browse</strong></div>
+                    <div style="font-size: 12px; color: var(--gray-400); margin-top: 8px;" id="import-quiz-supported-formats">Supported formats: CSV, Excel (.xlsx, .xls)</div>
+                </div>
+                <input type="file" id="import-quiz-file" class="form-control" style="display: none;" accept=".csv,.xlsx,.xls" onchange="previewImportQuizFile(this)" />
+
+                <div class="file-info-display" id="import-quiz-file-info">
+                    <div class="file-icon"><i class="fas fa-file"></i></div>
+                    <div class="file-details">
+                        <div class="file-name" id="import-quiz-file-name">file.csv</div>
+                        <div class="file-size" id="import-quiz-file-size">0 KB</div>
+                    </div>
+                </div>
+
+                <div class="import-preview" id="import-quiz-preview">
+                    <div id="import-quiz-preview-content"></div>
+                </div>
+
+                <div class="progress-container" id="import-quiz-progress">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="import-quiz-progress-fill">0%</div>
+                    </div>
+                    <div class="progress-status" id="import-quiz-progress-status">Ready to import</div>
+                    <div class="progress-stats">
+                        <span id="import-quiz-success">0 imported</span>
+                        <span id="import-quiz-failed">0 failed</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('import-quiz-modal')">Cancel</button>
+                    <button type="button" class="btn btn-success import-btn" id="import-quiz-btn" onclick="importQuizQuestions()" disabled>
+                        <i class="fas fa-check"></i> Import to Quiz
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KNOWLEDGE MODAL -->
+    <div class="modal-overlay" id="knowledge-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Upload File</h2>
+                <span class="modal-close" onclick="closeModal('knowledge-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="knowledge-form" onsubmit="saveKnowledgeFile(event)">
+                    <div class="form-group">
+                        <label for="knowledge-title">Title *</label>
+                        <input type="text" id="knowledge-title" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="knowledge-description">Description</label>
+                        <textarea id="knowledge-description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="knowledge-category">Category</label>
+                        <select id="knowledge-category" class="form-control">
+                            <option value="General">General</option>
+                            <option value="Study Materials">Study Materials</option>
+                            <option value="Past Questions">Past Questions</option>
+                            <option value="Lecture Notes">Lecture Notes</option>
+                            <option value="Assignments">Assignments</option>
+                            <option value="Resources">Resources</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="knowledge-file">File *</label>
+                        <input type="file" id="knowledge-file" class="form-control" required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.gif" />
+                        <span class="help-text">Max file size: 20MB. Supported: PDF, Word, Excel, PowerPoint, Images, Text, CSV</span>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('knowledge-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="knowledge-upload-btn">
+                            <i class="fas fa-upload"></i> Upload File
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ANNOUNCEMENT MODAL -->
+    <div class="modal-overlay" id="announcement-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="announcement-modal-title">New Announcement</h2>
+                <span class="modal-close" onclick="closeModal('announcement-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="announcement-form" onsubmit="saveAnnouncement(event)">
+                    <input type="hidden" id="announcement-id" value="" />
+                    <div class="form-group">
+                        <label for="announcement-title">Title *</label>
+                        <input type="text" id="announcement-title" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="announcement-body">Content *</label>
+                        <textarea id="announcement-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="announcement-priority">Priority</label>
+                            <select id="announcement-priority" class="form-control">
+                                <option value="normal">Normal</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="announcement-status">Status</label>
+                            <select id="announcement-status" class="form-control">
+                                <option value="draft">Draft</option>
+                                <option value="published">Published</option>
+                                <option value="archived">Archived</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('announcement-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Announcement</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <!-- ========================================
     JAVASCRIPT
@@ -2398,9 +3026,7 @@
             document.getElementById('reset-success').classList.remove('visible');
         }
 
-        // Fixed: Mobile login - using async/await properly with event prevention
         async function handleLogin(e) {
-            // Prevent default form submission and event bubbling
             if (e) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -2411,12 +3037,10 @@
             var errorEl = document.getElementById('login-error');
             var btn = document.getElementById('login-btn');
 
-            // Clear previous errors
             errorEl.classList.remove('visible');
             errorEl.textContent = '';
             document.getElementById('verification-notice').classList.remove('visible');
 
-            // Basic validation
             if (!email || !password) {
                 errorEl.textContent = 'Please enter both email and password.';
                 errorEl.classList.add('visible');
@@ -2441,7 +3065,6 @@
                     return false;
                 }
                 
-                // Success - auth state will handle dashboard display
                 btn.classList.remove('loading');
                 btn.disabled = false;
                 return false;
@@ -2457,10 +3080,8 @@
 
         // Fix the form submission binding
         document.addEventListener('DOMContentLoaded', function() {
-            // Ensure the login form properly uses the handleLogin function
             var loginForm = document.getElementById('login-form-element');
             if (loginForm) {
-                // Remove any existing listeners and add new one
                 loginForm.onsubmit = function(e) {
                     return handleLogin(e);
                 };
@@ -2916,7 +3537,6 @@
                 var activities = [];
                 quizAttempts.forEach(function(doc) {
                     var data = doc.data();
-                    // Skip practice attempts
                     if (data.isPractice === true) return;
                     if (data.quizName && data.quizName.toLowerCase().includes('practice')) return;
                     activities.push({
@@ -2988,7 +3608,6 @@
                 
                 attemptsSnap.forEach(function(doc) {
                     var data = doc.data();
-                    // Skip practice attempts
                     if (data.isPractice === true) return;
                     if (data.quizName && data.quizName.toLowerCase().includes('practice')) return;
                     var sid = data.studentId;
@@ -3069,225 +3688,6 @@
             tbody.innerHTML = html;
         }
 
-        // ========================================
-        // QUIZ SCORES PAGE - Enhanced (Practice scores completely removed)
-        // ========================================
-        async function loadQuizScores() {
-            if (APP_STATE.dataLoaded.quizScores && APP_STATE.quizScoreData.length > 0) {
-                renderQuizScoresGrouped();
-                return;
-            }
-            try {
-                await loadStudents();
-                await loadStudentScores();
-                APP_STATE.dataLoaded.quizScores = true;
-                renderQuizScoresGrouped();
-            } catch (err) {
-                console.error('Error loading quiz scores:', err);
-                showToast('Error loading quiz scores', 'error');
-                document.getElementById('quiz-scores-container').innerHTML = 
-                    '<div class="empty-state"><i class="fas fa-exclamation-circle" style="color: var(--danger);"></i><h3>Error loading scores</h3><p>' + err.message + '</p></div>';
-            }
-        }
-
-        function renderQuizScoresGrouped() {
-            var container = document.getElementById('quiz-scores-container');
-            var countEl = document.getElementById('quiz-score-count');
-
-            // Fetch all attempts and group them
-            db.collection('quizAttempts').orderBy('completedAt', 'desc').get().then(function(snapshot) {
-                var groupedAttempts = {};
-                
-                snapshot.forEach(function(doc) {
-                    var data = doc.data();
-                    // Skip practice attempts - THIS IS THE KEY FIX
-                    if (data.isPractice === true) return;
-                    // Also skip if the quiz name contains "Practice"
-                    if (data.quizName && data.quizName.toLowerCase().includes('practice')) return;
-                    
-                    var quizName = data.quizName || 'Unnamed Quiz';
-                    var studentName = data.studentName || 'Unknown Student';
-                    var studentId = data.studentId || '';
-                    var score = data.score || 0;
-                    var completedAt = data.completedAt ? data.completedAt.toDate() : new Date();
-                    
-                    if (!groupedAttempts[quizName]) {
-                        groupedAttempts[quizName] = {
-                            attempts: [],
-                            totalStudents: new Set(),
-                            averageScore: 0,
-                            totalAttempts: 0
-                        };
-                    }
-                    groupedAttempts[quizName].attempts.push({
-                        studentName: studentName,
-                        studentId: studentId,
-                        score: score,
-                        completedAt: completedAt,
-                        data: data
-                    });
-                    groupedAttempts[quizName].totalStudents.add(studentId || studentName);
-                    groupedAttempts[quizName].totalAttempts++;
-                });
-
-                // Calculate averages and sort each quiz's attempts by score (highest first)
-                var quizNames = Object.keys(groupedAttempts).sort(function(a, b) {
-                    // Sort by average score descending
-                    var avgA = groupedAttempts[a].totalAttempts > 0 ? 
-                        groupedAttempts[a].attempts.reduce(function(sum, att) { return sum + att.score; }, 0) / groupedAttempts[a].totalAttempts : 0;
-                    var avgB = groupedAttempts[b].totalAttempts > 0 ? 
-                        groupedAttempts[b].attempts.reduce(function(sum, att) { return sum + att.score; }, 0) / groupedAttempts[b].totalAttempts : 0;
-                    return avgB - avgA;
-                });
-                
-                countEl.textContent = quizNames.length + ' quizzes';
-
-                if (quizNames.length === 0) {
-                    container.innerHTML = '<div class="empty-state"><i class="fas fa-chart-line" style="font-size: 48px; color: var(--gray-300);"></i><h3>No quiz attempts yet</h3><p>Students need to complete quizzes to show scores here</p></div>';
-                    return;
-                }
-
-                var html = '';
-                quizNames.forEach(function(quizName, quizIndex) {
-                    var group = groupedAttempts[quizName];
-                    
-                    // Calculate average
-                    var totalScore = 0;
-                    group.attempts.forEach(function(a) {
-                        totalScore += a.score;
-                    });
-                    group.averageScore = group.totalAttempts > 0 ? Math.round(totalScore / group.totalAttempts) : 0;
-                    
-                    // Sort attempts by score (highest first)
-                    group.attempts.sort(function(a, b) {
-                        return b.score - a.score;
-                    });
-                    
-                    // Determine overall badge color
-                    var avg = group.averageScore;
-                    var badgeClass = avg >= 70 ? 'high' : avg >= 50 ? 'medium' : 'low';
-                    var badgeIcon = avg >= 70 ? '✅' : avg >= 50 ? '📊' : '📉';
-                    
-                    html += '<div class="quiz-score-group">';
-                    html += '<div class="group-header" onclick="toggleQuizGroup(\'' + quizName.replace(/'/g, "\\'") + '\')">';
-                    html += '<div class="group-title">';
-                    html += '<i class="fas fa-chevron-down" id="group-icon-' + quizName.replace(/'/g, "\\'") + '" style="transition: transform 0.3s;"></i>';
-                    html += '<span class="quiz-name">' + quizName + '</span>';
-                    html += '<span class="badge ' + badgeClass + '">' + badgeIcon + ' ' + avg + '% avg</span>';
-                    html += '</div>';
-                    html += '<div class="group-stats">';
-                    html += '<span><i class="fas fa-users"></i> ' + group.totalStudents.size + ' students</span>';
-                    html += '<span><i class="fas fa-file-alt"></i> ' + group.totalAttempts + ' attempts</span>';
-                    html += '<span><i class="fas fa-trophy" style="color: var(--warning);"></i> Best: ' + (group.attempts.length > 0 ? group.attempts[0].score + '%' : 'N/A') + '</span>';
-                    html += '</div>';
-                    html += '</div>';
-                    
-                    html += '<div class="group-body" id="group-body-' + quizName.replace(/'/g, "\\'") + '" style="display: block;">';
-                    html += '<div class="table-wrapper"><table><thead><tr>';
-                    html += '<th style="width: 50px;">#</th>';
-                    html += '<th>Student</th>';
-                    html += '<th style="width: 120px;">Score</th>';
-                    html += '<th style="width: 140px;">Date</th>';
-                    html += '</tr></thead><tbody>';
-                    
-                    // Show top 3 with medals
-                    group.attempts.forEach(function(attempt, index) {
-                        var rank = index + 1;
-                        var medal = '';
-                        if (rank === 1) medal = '🥇';
-                        else if (rank === 2) medal = '🥈';
-                        else if (rank === 3) medal = '🥉';
-                        
-                        var dateStr = attempt.completedAt ? attempt.completedAt.toLocaleDateString() + ' ' + attempt.completedAt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : 'Recently';
-                        var scoreColor = attempt.score >= 70 ? 'var(--success)' : attempt.score >= 50 ? 'var(--warning)' : 'var(--danger)';
-                        
-                        // Score bar for individual attempt
-                        var barColor = attempt.score >= 70 ? '#10b981' : attempt.score >= 50 ? '#f59e0b' : '#ef4444';
-                        
-                        html += '<tr>';
-                        html += '<td class="rank-col">' + (medal ? '<span class="medal">' + medal + '</span>' : rank) + '</td>';
-                        html += '<td class="student-name-cell"><strong>' + attempt.studentName + '</strong></td>';
-                        html += '<td>';
-                        html += '<div class="score-bar-sm">';
-                        html += '<div class="bar-bg-sm"><div class="bar-fill-sm" style="width: ' + attempt.score + '%; background: ' + barColor + ';"></div></div>';
-                        html += '<span class="score-cell" style="color: ' + scoreColor + ';">' + attempt.score + '%</span>';
-                        html += '</div>';
-                        html += '</td>';
-                        html += '<td style="font-size: 12px; color: var(--gray-500);">' + dateStr + '</td>';
-                        html += '</tr>';
-                    });
-                    
-                    html += '</tbody></table></div>';
-                    html += '</div></div>';
-                });
-
-                container.innerHTML = html;
-            }).catch(function(err) {
-                console.error('Error loading grouped scores:', err);
-                container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-circle" style="color: var(--danger);"></i><h3>Error loading scores</h3><p>' + err.message + '</p></div>';
-            });
-        }
-
-        function toggleQuizGroup(quizName) {
-            var body = document.getElementById('group-body-' + quizName);
-            var icon = document.getElementById('group-icon-' + quizName);
-            if (body) {
-                if (body.style.display === 'none') {
-                    body.style.display = 'block';
-                    if (icon) icon.style.transform = 'rotate(0deg)';
-                } else {
-                    body.style.display = 'none';
-                    if (icon) icon.style.transform = 'rotate(-90deg)';
-                }
-            }
-        }
-
-        function exportQuizScores() {
-            var headers = ['Quiz Name', 'Student Name', 'Score %', 'Date', 'Type'];
-            var csvContent = '\uFEFF' + headers.join(',') + '\n';
-            
-            db.collection('quizAttempts').orderBy('completedAt', 'desc').get().then(function(snapshot) {
-                var allData = [];
-                snapshot.forEach(function(doc) {
-                    var data = doc.data();
-                    // Skip practice attempts
-                    if (data.isPractice === true) return;
-                    if (data.quizName && data.quizName.toLowerCase().includes('practice')) return;
-                    var date = data.completedAt ? new Date(data.completedAt.toDate()).toLocaleDateString() : 'Recently';
-                    allData.push({
-                        quizName: data.quizName || 'Unnamed Quiz',
-                        studentName: data.studentName || 'Unknown Student',
-                        score: data.score || 0,
-                        date: date,
-                        type: 'Quiz'
-                    });
-                });
-                
-                // Sort by score descending
-                allData.sort(function(a, b) { return b.score - a.score; });
-                
-                allData.forEach(function(row) {
-                    csvContent += [row.quizName, row.studentName, row.score, row.date, row.type].join(',') + '\n';
-                });
-
-                var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-                var url = URL.createObjectURL(blob);
-                var a = document.createElement('a');
-                a.href = url;
-                a.download = 'EVA_Quiz_Scores_Report.csv';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
-                showToast('Quiz scores exported successfully!', 'success');
-            }).catch(function(err) {
-                showToast('Error exporting scores: ' + err.message, 'error');
-            });
-        }
-
-        // ========================================
-        // SAVE STUDENT
-        // ========================================
         async function saveStudent(e) {
             e.preventDefault();
             var id = document.getElementById('student-id').value;
@@ -3628,6 +4028,209 @@
         }
 
         // ========================================
+        // QUIZ SCORES PAGE - Enhanced
+        // ========================================
+        async function loadQuizScores() {
+            if (APP_STATE.dataLoaded.quizScores && APP_STATE.quizScoreData.length > 0) {
+                renderQuizScoresGrouped();
+                return;
+            }
+            try {
+                await loadStudents();
+                await loadStudentScores();
+                APP_STATE.dataLoaded.quizScores = true;
+                renderQuizScoresGrouped();
+            } catch (err) {
+                console.error('Error loading quiz scores:', err);
+                showToast('Error loading quiz scores', 'error');
+                document.getElementById('quiz-scores-container').innerHTML = 
+                    '<div class="empty-state"><i class="fas fa-exclamation-circle" style="color: var(--danger);"></i><h3>Error loading scores</h3><p>' + err.message + '</p></div>';
+            }
+        }
+
+        function renderQuizScoresGrouped() {
+            var container = document.getElementById('quiz-scores-container');
+            var countEl = document.getElementById('quiz-score-count');
+
+            db.collection('quizAttempts').orderBy('completedAt', 'desc').get().then(function(snapshot) {
+                var groupedAttempts = {};
+                
+                snapshot.forEach(function(doc) {
+                    var data = doc.data();
+                    if (data.isPractice === true) return;
+                    if (data.quizName && data.quizName.toLowerCase().includes('practice')) return;
+                    
+                    var quizName = data.quizName || 'Unnamed Quiz';
+                    var studentName = data.studentName || 'Unknown Student';
+                    var studentId = data.studentId || '';
+                    var score = data.score || 0;
+                    var completedAt = data.completedAt ? data.completedAt.toDate() : new Date();
+                    
+                    if (!groupedAttempts[quizName]) {
+                        groupedAttempts[quizName] = {
+                            attempts: [],
+                            totalStudents: new Set(),
+                            averageScore: 0,
+                            totalAttempts: 0
+                        };
+                    }
+                    groupedAttempts[quizName].attempts.push({
+                        studentName: studentName,
+                        studentId: studentId,
+                        score: score,
+                        completedAt: completedAt,
+                        data: data
+                    });
+                    groupedAttempts[quizName].totalStudents.add(studentId || studentName);
+                    groupedAttempts[quizName].totalAttempts++;
+                });
+
+                var quizNames = Object.keys(groupedAttempts).sort(function(a, b) {
+                    var avgA = groupedAttempts[a].totalAttempts > 0 ? 
+                        groupedAttempts[a].attempts.reduce(function(sum, att) { return sum + att.score; }, 0) / groupedAttempts[a].totalAttempts : 0;
+                    var avgB = groupedAttempts[b].totalAttempts > 0 ? 
+                        groupedAttempts[b].attempts.reduce(function(sum, att) { return sum + att.score; }, 0) / groupedAttempts[b].totalAttempts : 0;
+                    return avgB - avgA;
+                });
+                
+                countEl.textContent = quizNames.length + ' quizzes';
+
+                if (quizNames.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><i class="fas fa-chart-line" style="font-size: 48px; color: var(--gray-300);"></i><h3>No quiz attempts yet</h3><p>Students need to complete quizzes to show scores here</p></div>';
+                    return;
+                }
+
+                var html = '';
+                quizNames.forEach(function(quizName, quizIndex) {
+                    var group = groupedAttempts[quizName];
+                    
+                    var totalScore = 0;
+                    group.attempts.forEach(function(a) {
+                        totalScore += a.score;
+                    });
+                    group.averageScore = group.totalAttempts > 0 ? Math.round(totalScore / group.totalAttempts) : 0;
+                    
+                    group.attempts.sort(function(a, b) {
+                        return b.score - a.score;
+                    });
+                    
+                    var avg = group.averageScore;
+                    var badgeClass = avg >= 70 ? 'high' : avg >= 50 ? 'medium' : 'low';
+                    var badgeIcon = avg >= 70 ? '✅' : avg >= 50 ? '📊' : '📉';
+                    
+                    html += '<div class="quiz-score-group">';
+                    html += '<div class="group-header" onclick="toggleQuizGroup(\'' + quizName.replace(/'/g, "\\'") + '\')">';
+                    html += '<div class="group-title">';
+                    html += '<i class="fas fa-chevron-down" id="group-icon-' + quizName.replace(/'/g, "\\'") + '" style="transition: transform 0.3s;"></i>';
+                    html += '<span class="quiz-name">' + quizName + '</span>';
+                    html += '<span class="badge ' + badgeClass + '">' + badgeIcon + ' ' + avg + '% avg</span>';
+                    html += '</div>';
+                    html += '<div class="group-stats">';
+                    html += '<span><i class="fas fa-users"></i> ' + group.totalStudents.size + ' students</span>';
+                    html += '<span><i class="fas fa-file-alt"></i> ' + group.totalAttempts + ' attempts</span>';
+                    html += '<span><i class="fas fa-trophy" style="color: var(--warning);"></i> Best: ' + (group.attempts.length > 0 ? group.attempts[0].score + '%' : 'N/A') + '</span>';
+                    html += '</div>';
+                    html += '</div>';
+                    
+                    html += '<div class="group-body" id="group-body-' + quizName.replace(/'/g, "\\'") + '" style="display: block;">';
+                    html += '<div class="table-wrapper"><table><thead><tr>';
+                    html += '<th style="width: 50px;">#</th>';
+                    html += '<th>Student</th>';
+                    html += '<th style="width: 120px;">Score</th>';
+                    html += '<th style="width: 140px;">Date</th>';
+                    html += '</tr></thead><tbody>';
+                    
+                    group.attempts.forEach(function(attempt, index) {
+                        var rank = index + 1;
+                        var medal = '';
+                        if (rank === 1) medal = '🥇';
+                        else if (rank === 2) medal = '🥈';
+                        else if (rank === 3) medal = '🥉';
+                        
+                        var dateStr = attempt.completedAt ? attempt.completedAt.toLocaleDateString() + ' ' + attempt.completedAt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : 'Recently';
+                        var scoreColor = attempt.score >= 70 ? 'var(--success)' : attempt.score >= 50 ? 'var(--warning)' : 'var(--danger)';
+                        var barColor = attempt.score >= 70 ? '#10b981' : attempt.score >= 50 ? '#f59e0b' : '#ef4444';
+                        
+                        html += '<tr>';
+                        html += '<td class="rank-col">' + (medal ? '<span class="medal">' + medal + '</span>' : rank) + '</td>';
+                        html += '<td class="student-name-cell"><strong>' + attempt.studentName + '</strong></td>';
+                        html += '<td>';
+                        html += '<div class="score-bar-sm">';
+                        html += '<div class="bar-bg-sm"><div class="bar-fill-sm" style="width: ' + attempt.score + '%; background: ' + barColor + ';"></div></div>';
+                        html += '<span class="score-cell" style="color: ' + scoreColor + ';">' + attempt.score + '%</span>';
+                        html += '</div>';
+                        html += '</td>';
+                        html += '<td style="font-size: 12px; color: var(--gray-500);">' + dateStr + '</td>';
+                        html += '</tr>';
+                    });
+                    
+                    html += '</tbody></table></div>';
+                    html += '</div></div>';
+                });
+
+                container.innerHTML = html;
+            }).catch(function(err) {
+                console.error('Error loading grouped scores:', err);
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-circle" style="color: var(--danger);"></i><h3>Error loading scores</h3><p>' + err.message + '</p></div>';
+            });
+        }
+
+        function toggleQuizGroup(quizName) {
+            var body = document.getElementById('group-body-' + quizName);
+            var icon = document.getElementById('group-icon-' + quizName);
+            if (body) {
+                if (body.style.display === 'none') {
+                    body.style.display = 'block';
+                    if (icon) icon.style.transform = 'rotate(0deg)';
+                } else {
+                    body.style.display = 'none';
+                    if (icon) icon.style.transform = 'rotate(-90deg)';
+                }
+            }
+        }
+
+        function exportQuizScores() {
+            var headers = ['Quiz Name', 'Student Name', 'Score %', 'Date', 'Type'];
+            var csvContent = '\uFEFF' + headers.join(',') + '\n';
+            
+            db.collection('quizAttempts').orderBy('completedAt', 'desc').get().then(function(snapshot) {
+                var allData = [];
+                snapshot.forEach(function(doc) {
+                    var data = doc.data();
+                    if (data.isPractice === true) return;
+                    if (data.quizName && data.quizName.toLowerCase().includes('practice')) return;
+                    var date = data.completedAt ? new Date(data.completedAt.toDate()).toLocaleDateString() : 'Recently';
+                    allData.push({
+                        quizName: data.quizName || 'Unnamed Quiz',
+                        studentName: data.studentName || 'Unknown Student',
+                        score: data.score || 0,
+                        date: date,
+                        type: 'Quiz'
+                    });
+                });
+                
+                allData.sort(function(a, b) { return b.score - a.score; });
+                
+                allData.forEach(function(row) {
+                    csvContent += [row.quizName, row.studentName, row.score, row.date, row.type].join(',') + '\n';
+                });
+
+                var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'EVA_Quiz_Scores_Report.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+                showToast('Quiz scores exported successfully!', 'success');
+            }).catch(function(err) {
+                showToast('Error exporting scores: ' + err.message, 'error');
+            });
+        }
+
+        // ========================================
         // LOAD QUIZZES
         // ========================================
         async function loadQuizzes() {
@@ -3689,9 +4292,6 @@
             container.innerHTML = html;
         }
 
-        // ========================================
-        // SAVE QUIZ
-        // ========================================
         async function saveQuiz(e) {
             e.preventDefault();
             var id = document.getElementById('quiz-id').value;
@@ -4508,7 +5108,7 @@
         }
 
         // ========================================
-        // FIXED EXCEL PARSER
+        // EXCEL PARSER
         // ========================================
         function parseExcelToQuestions(data) {
             try {
