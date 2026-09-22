@@ -375,7 +375,6 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <!-- CUSTOM CONFIRM DIALOG -->
     <div class="confirm-dialog-overlay" id="confirm-dialog-overlay">
         <div class="confirm-dialog" id="confirm-dialog">
             <div class="dialog-icon-wrap" id="dialog-icon-wrap">
@@ -657,7 +656,6 @@
                         <button class="tab" onclick="switchContentTab('announcements')">Announcements</button>
                     </div>
 
-                    <!-- QUESTIONS TAB -->
                     <div id="content-questions" class="content-tab">
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
                             <button class="btn btn-primary" onclick="openModal('question-modal')">
@@ -678,7 +676,6 @@
                         </div>
                     </div>
 
-                    <!-- QUIZZES TAB (with Import to Quiz) -->
                     <div id="content-quizzes" class="content-tab hidden">
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
                             <button class="btn btn-primary" onclick="openModal('quiz-modal')">
@@ -699,7 +696,6 @@
                         </div>
                     </div>
 
-                    <!-- KNOWLEDGE TAB -->
                     <div id="content-knowledge" class="content-tab hidden">
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
                             <button class="btn btn-primary" onclick="openModal('knowledge-modal')">
@@ -717,7 +713,6 @@
                         </div>
                     </div>
 
-                    <!-- ANNOUNCEMENTS TAB -->
                     <div id="content-announcements" class="content-tab hidden">
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
                             <button class="btn btn-primary" onclick="openModal('announcement-modal')">
@@ -899,8 +894,6 @@
             </div>
         </nav>
     </div>
-
-    <!-- ========== MODALS ========== -->
 
     <div class="modal-overlay" id="student-modal">
         <div class="modal">
@@ -1268,7 +1261,6 @@
         </div>
     </div>
 
-    <!-- IMPORT MODAL -->
     <div class="modal-overlay" id="import-modal">
         <div class="modal">
             <div class="modal-header">
@@ -1329,6 +1321,18 @@
                     </div>
                 </div>
 
+                <div style="background: #fef3c7; border: 1px solid #f59e0b; border-radius: var(--radius-sm); padding: 12px 16px; margin-top: 16px;">
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #92400e;">
+                        <input type="checkbox" id="replace-existing-checkbox" style="margin-top: 4px; width: 16px; height: 16px; accent-color: #d97706; flex-shrink: 0;" />
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px;">Replace existing questions in this subject set</div>
+                            <div style="font-size: 12px; color: #78350f; margin-top: 2px;">
+                                ⚠️ This will <strong>permanently delete</strong> all existing questions in the subjects present in this file before importing.
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="closeModal('import-modal')">Cancel</button>
                     <button type="button" class="btn btn-success import-btn" id="import-btn" onclick="importQuestions()" disabled>
@@ -1339,7 +1343,6 @@
         </div>
     </div>
 
-    <!-- IMPORT TO QUIZ MODAL -->
     <div class="modal-overlay" id="import-quiz-modal">
         <div class="modal">
             <div class="modal-header">
@@ -1405,10 +1408,10 @@
                 var message = document.getElementById('dialog-message');
                 var confirmBtn = document.getElementById('dialog-btn-confirm');
                 var cancelBtn = document.getElementById('dialog-btn-cancel');
-                
+
                 var type = options.type || 'info';
                 dialog.className = 'confirm-dialog ' + type;
-                
+
                 var icons = {
                     danger: 'fas fa-trash-alt',
                     warning: 'fas fa-exclamation-triangle',
@@ -1416,20 +1419,20 @@
                     success: 'fas fa-check-circle'
                 };
                 icon.className = icons[type] || icons.info;
-                
+
                 title.textContent = options.title || 'Confirm';
                 message.textContent = options.message || 'Are you sure?';
                 confirmBtn.textContent = options.confirmText || 'Confirm';
                 cancelBtn.textContent = options.cancelText || 'Cancel';
-                
+
                 if (options.hideCancel) cancelBtn.style.display = 'none';
                 else cancelBtn.style.display = '';
-                
+
                 overlay.classList.add('active');
                 document.body.style.overflow = 'hidden';
             });
         }
-        
+
         function closeConfirmDialog(result) {
             var overlay = document.getElementById('confirm-dialog-overlay');
             overlay.classList.remove('active');
@@ -1439,18 +1442,18 @@
                 _confirmResolve = null;
             }
         }
-        
+
         document.addEventListener('keydown', function(e) {
             var overlay = document.getElementById('confirm-dialog-overlay');
             if (!overlay.classList.contains('active')) return;
             if (e.key === 'Enter') { e.preventDefault(); closeConfirmDialog(true); }
             if (e.key === 'Escape') { e.preventDefault(); closeConfirmDialog(false); }
         });
-        
+
         document.getElementById('confirm-dialog-overlay').addEventListener('click', function(e) {
             if (e.target === this) closeConfirmDialog(false);
         });
-        
+
         function customConfirm(message, options) {
             options = options || {};
             return showConfirmDialog({
@@ -1500,6 +1503,7 @@
             cohorts: [], students: [], pendingApprovals: [], questions: [],
             quizzes: [], knowledgeFiles: [], announcements: [], settings: {},
             isInitialized: false, pendingEmail: null,
+            _importRunning: false,
             dataLoaded: { dashboard: false, students: false, approvals: false, cohorts: false, questions: false, quizzes: false, knowledge: false, announcements: false, settings: false, quizScores: false },
             options: [{text: '', image: null, imageData: null}], correctOptionIndex: 0,
             importData: [], quizQuestions: [], selectedExistingQuestions: [],
@@ -1616,7 +1620,7 @@
                 document.getElementById('auth-container').style.display = 'flex';
                 showLogin();
                 APP_STATE.isInitialized = false;
-                Object.keys(APP_STATE.dataLoaded).forEach(k => APP_STATE.dataLoaded[k] = false);
+                Object.keys(APP_STATE.dataLoaded).forEach(function(k) { APP_STATE.dataLoaded[k] = false; });
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
         }
         async function changePassword(e) {
@@ -1809,25 +1813,25 @@
         // ========================================
         function dataURLToBlob(dataUrl) {
             try {
-                const parts = dataUrl.split(',');
-                const mime = parts[0].match(/:(.*?);/)[1];
-                const bstr = atob(parts[1]);
-                const u8arr = new Uint8Array(bstr.length);
-                for (let i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
+                var parts = dataUrl.split(',');
+                var mime = parts[0].match(/:(.*?);/)[1];
+                var bstr = atob(parts[1]);
+                var u8arr = new Uint8Array(bstr.length);
+                for (var i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
                 return new Blob([u8arr], { type: mime });
             } catch (e) { return null; }
         }
         function getMimeType(ext) {
-            const m = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', bmp:'image/bmp', svg:'image/svg+xml', webp:'image/webp', tiff:'image/tiff' };
+            var m = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', bmp:'image/bmp', svg:'image/svg+xml', webp:'image/webp', tiff:'image/tiff' };
             return m[ext.toLowerCase()] || 'image/png';
         }
         function ensureJSZipLoaded() {
-            return new Promise((resolve, reject) => {
+            return new Promise(function(resolve, reject) {
                 if (typeof JSZip !== 'undefined') { resolve(); return; }
-                const s = document.createElement('script');
+                var s = document.createElement('script');
                 s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
                 s.onload = resolve;
-                s.onerror = () => reject(new Error('Failed to load JSZip'));
+                s.onerror = function() { reject(new Error('Failed to load JSZip')); };
                 document.head.appendChild(s);
             });
         }
@@ -1838,33 +1842,60 @@
                 fd.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset);
                 fd.append('cloud_name', CLOUDINARY_CONFIG.cloudName);
                 fetch('https://api.cloudinary.com/v1_1/' + CLOUDINARY_CONFIG.cloudName + '/image/upload', { method: 'POST', body: fd })
-                    .then(r => r.json())
-                    .then(d => d.error ? reject(d.error) : resolve(d))
+                    .then(function(r) { return r.json(); })
+                    .then(function(d) { return d.error ? reject(d.error) : resolve(d); })
                     .catch(reject);
             });
-        }
-        async function uploadMultipleImages(dataUrls, onProgress) {
-            const results = [];
-            let done = 0;
-            for (let i = 0; i < dataUrls.length; i++) {
-                try {
-                    const blob = dataURLToBlob(dataUrls[i]);
-                    if (!blob) { results.push({ success: false }); done++; if (onProgress) onProgress(done, dataUrls.length); continue; }
-                    const file = new File([blob], 'img_' + i + '.png', { type: blob.type || 'image/png' });
-                    const r = await uploadToCloudinary(file);
-                    results.push({ success: true, url: r.secure_url, publicId: r.public_id });
-                } catch (err) { results.push({ success: false, error: err.message }); }
-                done++;
-                if (onProgress) onProgress(done, dataUrls.length);
-            }
-            return results;
         }
         function downloadBlob(blob, name) {
             var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
             a.href = url; a.download = name;
             document.body.appendChild(a); a.click(); document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+        }
+
+        // ========================================
+        // DEDUP + SAMPLE FILTER HELPERS
+        // ========================================
+        function isSampleQuestion(text) {
+            if (!text) return false;
+            var t = String(text).toLowerCase().trim();
+            return t === 'what is x in 2x+3=7?' ||
+                   t === 'what is the main idea?' ||
+                   t === 'formula for force?' ||
+                   t.indexOf('sample question') > -1;
+        }
+        function dedupeQuestions(questions) {
+            var seen = {};
+            var out = [];
+            for (var i = 0; i < questions.length; i++) {
+                var q = questions[i];
+                var qtext = String(q.questionText || '').toLowerCase().trim();
+                if (isSampleQuestion(qtext)) continue;
+                var key = qtext + '|' + String(q.correctAnswer || '').toLowerCase().trim();
+                if (!qtext) continue;
+                if (seen[key]) continue;
+                seen[key] = true;
+                out.push(q);
+            }
+            return out;
+        }
+        async function hashString(str) {
+            try {
+                var encoder = new TextEncoder();
+                var data = encoder.encode(str);
+                var hashBuffer = await crypto.subtle.digest('SHA-256', data);
+                var hashArray = Array.from(new Uint8Array(hashBuffer));
+                return hashArray.map(function(b) { return b.toString(16).padStart(2, '0'); }).join('').slice(0, 20);
+            } catch (e) {
+                var h = 0;
+                for (var i = 0; i < str.length; i++) {
+                    h = ((h << 5) - h) + str.charCodeAt(i);
+                    h = h & h;
+                }
+                return 'fallback_' + Math.abs(h).toString(16);
+            }
         }
 
         // ========================================
@@ -1898,7 +1929,7 @@
                 qa.forEach(function(doc) {
                     var d = doc.data();
                     if (d.isPractice) return;
-                    if (d.quizName && d.quizName.toLowerCase().includes('practice')) return;
+                    if (d.quizName && d.quizName.toLowerCase().indexOf('practice') > -1) return;
                     acts.push({ studentName: d.studentName || 'Student', score: d.score || 0, completedAt: d.completedAt, quizName: d.quizName || 'Session' });
                 });
                 acts.sort(function(a, b) {
@@ -1932,7 +1963,7 @@
             try {
                 var s = await db.collection('studentProfiles').orderBy('name', 'asc').get();
                 APP_STATE.students = [];
-                s.forEach(d => APP_STATE.students.push({ id: d.id, data: d.data() }));
+                s.forEach(function(d) { APP_STATE.students.push({ id: d.id, data: d.data() }); });
                 APP_STATE.dataLoaded.students = true;
                 await loadStudentScores();
                 renderStudents(APP_STATE.students);
@@ -1945,7 +1976,7 @@
                 s.forEach(function(doc) {
                     var d = doc.data();
                     if (d.isPractice) return;
-                    if (d.quizName && d.quizName.toLowerCase().includes('practice')) return;
+                    if (d.quizName && d.quizName.toLowerCase().indexOf('practice') > -1) return;
                     var sid = d.studentId;
                     if (!sid) return;
                     if (!scoreMap[sid]) scoreMap[sid] = [];
@@ -1957,8 +1988,8 @@
                 for (var sid in scoreMap) {
                     var scores = scoreMap[sid];
                     if (scores.length > 0) {
-                        var avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-                        var st = APP_STATE.students.find(s => s.id === sid);
+                        var avg = scores.reduce(function(a, b) { return a + b; }, 0) / scores.length;
+                        var st = APP_STATE.students.find(function(s) { return s.id === sid; });
                         APP_STATE.studentScores[sid] = {
                             average: Math.round(avg),
                             attempts: attemptCountMap[sid] || 0,
@@ -2019,7 +2050,7 @@
             } catch (err) { showToast('Error: ' + getAuthErrorMessage(err.code), 'error'); }
         }
         function editStudent(id) {
-            var s = APP_STATE.students.find(x => x.id === id);
+            var s = APP_STATE.students.find(function(x) { return x.id === id; });
             if (!s) return;
             document.getElementById('student-id').value = id;
             document.getElementById('student-name').value = s.data.name || '';
@@ -2036,7 +2067,7 @@
                 await db.collection('studentProfiles').doc(id).delete();
                 var enr = await db.collection('enrolments').where('studentId', '==', id).get();
                 var batch = db.batch();
-                enr.forEach(d => batch.delete(d.ref));
+                enr.forEach(function(d) { batch.delete(d.ref); });
                 await batch.commit();
                 showToast('Student deleted', 'success');
                 APP_STATE.dataLoaded.students = false;
@@ -2051,7 +2082,7 @@
             try {
                 var s = await db.collection('studentProfiles').where('status', '==', 'pending').get();
                 APP_STATE.pendingApprovals = [];
-                s.forEach(d => APP_STATE.pendingApprovals.push({ id: d.id, data: d.data() }));
+                s.forEach(function(d) { APP_STATE.pendingApprovals.push({ id: d.id, data: d.data() }); });
                 renderPendingApprovals(APP_STATE.pendingApprovals);
             } catch (err) { showToast('Error loading approvals', 'error'); }
         }
@@ -2104,7 +2135,7 @@
             try {
                 var s = await db.collection('cohorts').orderBy('startDate', 'desc').get();
                 APP_STATE.cohorts = [];
-                s.forEach(d => APP_STATE.cohorts.push({ id: d.id, data: d.data() }));
+                s.forEach(function(d) { APP_STATE.cohorts.push({ id: d.id, data: d.data() }); });
                 renderCohorts(APP_STATE.cohorts);
                 updateCohortDropdowns();
             } catch (err) { showToast('Error loading cohorts', 'error'); }
@@ -2164,7 +2195,7 @@
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
         }
         function editCohort(id) {
-            var c = APP_STATE.cohorts.find(x => x.id === id);
+            var c = APP_STATE.cohorts.find(function(x) { return x.id === id; });
             if (!c) return;
             document.getElementById('cohort-id').value = id;
             document.getElementById('cohort-name').value = c.data.name || '';
@@ -2199,16 +2230,16 @@
                 s.forEach(function(doc) {
                     var d = doc.data();
                     if (d.isPractice === true) return;
-                    if (d.quizName && d.quizName.toLowerCase().includes('practice')) return;
+                    if (d.quizName && d.quizName.toLowerCase().indexOf('practice') > -1) return;
                     var qn = d.quizName || 'Unnamed Quiz';
                     if (!grouped[qn]) grouped[qn] = { attempts: [], totalStudents: new Set(), totalAttempts: 0 };
                     grouped[qn].attempts.push({ studentName: d.studentName || 'Unknown', score: d.score || 0, completedAt: d.completedAt ? d.completedAt.toDate() : new Date() });
                     grouped[qn].totalStudents.add(d.studentId || d.studentName);
                     grouped[qn].totalAttempts++;
                 });
-                var names = Object.keys(grouped).sort((a, b) => {
-                    var avgA = grouped[a].attempts.reduce((s, x) => s + x.score, 0) / grouped[a].totalAttempts;
-                    var avgB = grouped[b].attempts.reduce((s, x) => s + x.score, 0) / grouped[b].totalAttempts;
+                var names = Object.keys(grouped).sort(function(a, b) {
+                    var avgA = grouped[a].attempts.reduce(function(s, x) { return s + x.score; }, 0) / grouped[a].totalAttempts;
+                    var avgB = grouped[b].attempts.reduce(function(s, x) { return s + x.score; }, 0) / grouped[b].totalAttempts;
                     return avgB - avgA;
                 });
                 document.getElementById('quiz-score-count').textContent = names.length + ' quizzes';
@@ -2220,8 +2251,8 @@
                 var html = '';
                 names.forEach(function(qn) {
                     var g = grouped[qn];
-                    g.attempts.sort((a, b) => b.score - a.score);
-                    var total = g.attempts.reduce((s, x) => s + x.score, 0);
+                    g.attempts.sort(function(a, b) { return b.score - a.score; });
+                    var total = g.attempts.reduce(function(s, x) { return s + x.score; }, 0);
                     var avg = Math.round(total / g.totalAttempts);
                     var bc = avg >= 70 ? 'high' : avg >= 50 ? 'medium' : 'low';
                     var bi = avg >= 70 ? '✅' : avg >= 50 ? '📊' : '📉';
@@ -2274,7 +2305,7 @@
             try {
                 var s = await db.collection('quizzes').orderBy('createdAt', 'desc').limit(50).get();
                 APP_STATE.quizzes = [];
-                s.forEach(d => APP_STATE.quizzes.push({ id: d.id, data: d.data() }));
+                s.forEach(function(d) { APP_STATE.quizzes.push({ id: d.id, data: d.data() }); });
                 renderQuizzes(APP_STATE.quizzes);
             } catch (err) { showToast('Error loading quizzes', 'error'); }
         }
@@ -2319,7 +2350,7 @@
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
         }
         function editQuiz(id) {
-            var q = APP_STATE.quizzes.find(x => x.id === id);
+            var q = APP_STATE.quizzes.find(function(x) { return x.id === id; });
             if (!q) return;
             document.getElementById('quiz-id').value = id;
             document.getElementById('quiz-name').value = q.data.name || '';
@@ -2356,7 +2387,6 @@
             c.innerHTML = html;
         }
 
-        // ADD EXISTING QUESTIONS TO QUIZ
         function openAddExistingModal() {
             if (APP_STATE.questions.length === 0) {
                 loadQuestions().then(function() {
@@ -2394,7 +2424,7 @@
             APP_STATE.questions.forEach(function(q) {
                 if ((!subject || q.subject === subject) && q.year) years.add(String(q.year));
             });
-            Array.from(years).sort((a, b) => b - a).forEach(function(y) {
+            Array.from(years).sort(function(a, b) { return b - a; }).forEach(function(y) {
                 var o = document.createElement('option');
                 o.value = y; o.textContent = y;
                 yearSelect.appendChild(o);
@@ -2470,14 +2500,16 @@
         }
         function addSelectedExistingQuestions() {
             if (APP_STATE.selectedExistingQuestions.length === 0) { showToast('Select at least one question', 'warning'); return; }
-            var selected = APP_STATE.questions.filter(q => APP_STATE.selectedExistingQuestions.indexOf(q.id) > -1);
+            var selected = APP_STATE.questions.filter(function(q) { return APP_STATE.selectedExistingQuestions.indexOf(q.id) > -1; });
             var added = 0;
             selected.forEach(function(q) {
-                if (!APP_STATE.quizQuestions.some(qq => qq.id === q.id)) {
+                if (!APP_STATE.quizQuestions.some(function(qq) { return qq.id === q.id; })) {
                     APP_STATE.quizQuestions.push({
                         id: q.id, questionText: q.questionText, options: q.options,
                         correctAnswer: q.correctAnswer, subject: q.subject, topic: q.topic,
-                        explanation: q.explanation || '', isCustom: false, year: q.year || ''
+                        explanation: q.explanation || '', isCustom: false, year: q.year || '',
+                        image: q.image || null, images: q.images || null,
+                        optionImages: q.optionImages || []
                     });
                     added++;
                 }
@@ -2495,7 +2527,7 @@
             try {
                 var s = await db.collection('knowledgeFiles').orderBy('createdAt', 'desc').get();
                 var files = [];
-                s.forEach(d => files.push({ id: d.id, data: d.data() }));
+                s.forEach(function(d) { files.push({ id: d.id, data: d.data() }); });
                 var c = document.getElementById('knowledge-container');
                 if (files.length === 0) {
                     c.innerHTML = '<div class="empty-state"><i class="fas fa-file"></i><h3>No files</h3></div>';
@@ -2506,11 +2538,11 @@
                     var d = f.data;
                     var ft = d.fileType || '';
                     var icon = 'fa-file';
-                    if (ft.includes('pdf')) icon = 'fa-file-pdf';
-                    else if (ft.includes('image')) icon = 'fa-file-image';
-                    else if (ft.includes('word') || ft.includes('doc')) icon = 'fa-file-word';
-                    else if (ft.includes('excel') || ft.includes('sheet') || ft.includes('csv')) icon = 'fa-file-excel';
-                    else if (ft.includes('powerpoint') || ft.includes('ppt')) icon = 'fa-file-powerpoint';
+                    if (ft.indexOf('pdf') > -1) icon = 'fa-file-pdf';
+                    else if (ft.indexOf('image') > -1) icon = 'fa-file-image';
+                    else if (ft.indexOf('word') > -1 || ft.indexOf('doc') > -1) icon = 'fa-file-word';
+                    else if (ft.indexOf('excel') > -1 || ft.indexOf('sheet') > -1 || ft.indexOf('csv') > -1) icon = 'fa-file-excel';
+                    else if (ft.indexOf('powerpoint') > -1 || ft.indexOf('ppt') > -1) icon = 'fa-file-powerpoint';
                     html += '<div class="knowledge-file"><div class="file-icon"><i class="fas ' + icon + '"></i></div>';
                     html += '<div class="file-info"><div class="file-name">' + (d.title || 'Untitled') + '</div>';
                     html += '<div class="file-meta">' + (d.category || 'General') + ' • ' + (d.createdAt ? new Date(d.createdAt.toDate()).toLocaleDateString() : 'Recently') + '</div></div>';
@@ -2566,7 +2598,7 @@
             try {
                 var s = await db.collection('announcements').orderBy('createdAt', 'desc').get();
                 var arr = [];
-                s.forEach(d => arr.push({ id: d.id, data: d.data() }));
+                s.forEach(function(d) { arr.push({ id: d.id, data: d.data() }); });
                 var c = document.getElementById('announcements-container');
                 if (arr.length === 0) {
                     c.innerHTML = '<div class="empty-state"><i class="fas fa-bullhorn"></i><h3>No announcements</h3></div>';
@@ -2631,7 +2663,7 @@
             try {
                 var s = await db.collection('questions').where('publicationStatus', '==', 'published').limit(500).get();
                 APP_STATE.questions = [];
-                s.forEach(d => {
+                s.forEach(function(d) {
                     var data = d.data();
                     APP_STATE.questions.push({
                         id: d.id,
@@ -2717,14 +2749,14 @@
             try {
                 var s = await db.collection('questions').where('subject', '==', subject).get();
                 var b = db.batch();
-                s.forEach(d => b.delete(d.ref));
+                s.forEach(function(d) { b.delete(d.ref); });
                 await b.commit();
                 showToast('Deleted ' + s.size + ' questions', 'success');
                 loadQuestions(); loadDashboardData();
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
         }
         function editQuestion(id) {
-            var q = APP_STATE.questions.find(x => x.id === id);
+            var q = APP_STATE.questions.find(function(x) { return x.id === id; });
             if (!q) return;
             document.getElementById('question-id').value = id;
             document.getElementById('question-subject').value = q.subject || '';
@@ -2814,7 +2846,7 @@
             var subject = document.getElementById('question-subject').value;
             var topic = document.getElementById('question-topic').value.trim();
             var questionText = document.getElementById('question-text').value.trim();
-            var options = APP_STATE.options.filter(o => o.text.trim() !== '');
+            var options = APP_STATE.options.filter(function(o) { return o.text.trim() !== ''; });
             var correctAnswer = options[APP_STATE.correctOptionIndex] ? options[APP_STATE.correctOptionIndex].text : '';
             if (options.length < 2) { showToast('Need at least 2 options', 'error'); return; }
             if (!correctAnswer) { showToast('Select the correct answer', 'error'); return; }
@@ -2827,18 +2859,22 @@
                 }
                 var optionImages = [];
                 for (var i = 0; i < options.length; i++) {
-                    if (options[i].imageData && options[i].imageData.startsWith('data:')) {
-                        var blob = dataURLToBlob(options[i].imageData);
+                    var optImg = options[i].imageData;
+                    if (!optImg) continue;
+                    if (optImg.indexOf('data:') === 0) {
+                        var blob = dataURLToBlob(optImg);
                         if (blob) {
                             var f = new File([blob], 'opt_' + i + '.png', { type: blob.type });
                             var res = await uploadToCloudinary(f);
                             optionImages.push({ optionIndex: i, url: res.secure_url, publicId: res.public_id });
                         }
+                    } else if (optImg.indexOf('http') === 0) {
+                        optionImages.push({ optionIndex: i, url: optImg });
                     }
                 }
                 var data = {
                     subject: subject, topic: topic, questionText: questionText,
-                    options: options.map(o => o.text), correctAnswer: correctAnswer,
+                    options: options.map(function(o) { return o.text; }), correctAnswer: correctAnswer,
                     explanation: document.getElementById('question-explanation').value.trim(),
                     year: document.getElementById('question-year').value ? parseInt(document.getElementById('question-year').value) : null,
                     difficulty: document.getElementById('question-difficulty').value,
@@ -2846,7 +2882,10 @@
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
                     optionImages: optionImages
                 };
-                if (imageData) data.image = imageData;
+                if (imageData) {
+                    data.image = imageData;
+                    data.images = firebase.firestore.FieldValue.delete();
+                }
                 if (id) { await db.collection('questions').doc(id).update(data); showToast('Question updated!', 'success'); }
                 else { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); data.createdBy = auth.currentUser ? auth.currentUser.uid : null; data.version = 1; await db.collection('questions').add(data); showToast('Question created!', 'success'); }
                 closeModal('question-modal');
@@ -2907,21 +2946,21 @@
             if (format === 'csv') {
                 var allHeaders = mainHeaders.concat(extraHeaders);
                 var csv = '\uFEFF' + allHeaders.join(',') + '\n';
-                sampleData.forEach(r => { csv += r.map(c => '"' + c + '"').join(',') + '\n'; });
+                sampleData.forEach(function(r) { csv += r.map(function(c) { return '"' + c + '"'; }).join(',') + '\n'; });
                 downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'EVA_Question_Import_Template.csv');
                 showToast('CSV template downloaded!', 'success');
             } else if (format === 'excel') {
                 var wb = XLSX.utils.book_new();
                 var allHeaders = mainHeaders.concat(extraHeaders);
                 var ws = XLSX.utils.aoa_to_sheet([allHeaders].concat(sampleData));
-                ws['!cols'] = allHeaders.map(() => ({ wch: 18 }));
+                ws['!cols'] = allHeaders.map(function() { return { wch: 18 }; });
                 XLSX.utils.book_append_sheet(wb, ws, 'Questions');
                 var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
                 downloadBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'EVA_Question_Import_Template.xlsx');
                 showToast('Excel template downloaded!', 'success');
             } else if (format === 'pdf') {
                 if (typeof window.jspdf === 'undefined') { showToast('PDF library not loaded', 'error'); return; }
-                var { jsPDF } = window.jspdf;
+                var jsPDF = window.jspdf.jsPDF;
                 var doc = new jsPDF('p', 'mm', 'a4');
                 doc.setFontSize(14);
                 doc.text('EVA Question Import Template', 15, 15);
@@ -2991,11 +3030,11 @@
                     '<w:insideH w:val="single" w:sz="4" w:color="000000"/>' +
                     '<w:insideV w:val="single" w:sz="4" w:color="000000"/>' +
                     '</w:tblBorders></w:tblPr></w:style></w:styles>');
-                var esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                var esc = function(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
                 var colWidths = [1400, 1400, 2400, 900, 900, 900, 900, 1200, 2000, 700, 900, 1400];
                 var buildCell = function(text, w, isHeader) {
-                    return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + 
-                           (isHeader ? '<w:shd w:val="clear" w:color="auto" w:fill="E0E4EA"/>' : '') + 
+                    return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' +
+                           (isHeader ? '<w:shd w:val="clear" w:color="auto" w:fill="E0E4EA"/>' : '') +
                            '</w:tcPr>' +
                            '<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="left"/></w:pPr>' +
                            '<w:r><w:rPr>' + (isHeader ? '<w:b/>' : '') + '<w:sz w:val="16"/></w:rPr>' +
@@ -3031,7 +3070,7 @@
                     '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="666666"/></w:rPr>' +
                     '<w:t>Tip: For best results on mobile, use only the first 8 columns. You can leave Explanation, Year, Difficulty, and Image URL blank if not needed.</w:t></w:r></w:p>' +
                     '<w:sectPr>' +
-                    '<w:pgSz w:w="11906" w:h="16838"/>' + 
+                    '<w:pgSz w:w="11906" w:h="16838"/>' +
                     '<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>' +
                     '</w:sectPr>' +
                     '</w:body></w:document>';
@@ -3045,7 +3084,7 @@
                 zip.folder('docProps').file('app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
                     '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">' +
                     '<Application>EVA Admin</Application></Properties>');
-                var blob = await zip.generateAsync({ 
+                var blob = await zip.generateAsync({
                     type: 'blob',
                     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                 });
@@ -3059,7 +3098,7 @@
         // ========================================
         function setImportType(type) {
             APP_STATE.importType = type;
-            document.querySelectorAll('.import-type').forEach(el => el.classList.toggle('active', el.dataset.type === type));
+            document.querySelectorAll('.import-type').forEach(function(el) { el.classList.toggle('active', el.dataset.type === type); });
             var fi = document.getElementById('import-file');
             var ft = document.getElementById('import-supported-formats');
             if (type === 'csv') { fi.accept = '.csv,.xlsx,.xls'; ft.textContent = 'Supported: CSV, Excel (.xlsx, .xls)'; }
@@ -3069,7 +3108,7 @@
         }
 
         // ========================================
-        // WORD PARSER — WORKING VERSION
+        // WORD PARSER
         // ========================================
         async function parseWordWithImages(file) {
             try {
@@ -3090,6 +3129,7 @@
                     }
                 });
                 await Promise.all(mediaPromises);
+
                 var rels = {};
                 var relsFile = zip.file('word/_rels/document.xml.rels');
                 if (relsFile) {
@@ -3101,17 +3141,19 @@
                         var id = rel.getAttribute('Id');
                         var target = rel.getAttribute('Target');
                         var type = rel.getAttribute('Type');
-                        if (id && target && type && type.includes('image')) {
+                        if (id && target && type && type.indexOf('image') > -1) {
                             rels[id] = target.split('/').pop();
                         }
                     }
                 }
+
                 var docFile = zip.file('word/document.xml');
                 if (!docFile) { showToast('Invalid Word file', 'error'); return []; }
                 var docXml = await docFile.async('text');
                 var doc = new DOMParser().parseFromString(docXml, 'application/xml');
                 var tables = doc.getElementsByTagName('w:tbl');
                 if (tables.length === 0) { showToast('No tables in Word doc', 'warning'); return []; }
+
                 var targetTable = null;
                 for (var t = 0; t < tables.length; t++) {
                     var tbl = tables[t];
@@ -3124,23 +3166,30 @@
                         var tEls = headerCells[hc].getElementsByTagName('w:t');
                         for (var te = 0; te < tEls.length; te++) txt += tEls[te].textContent;
                         var lt = txt.toLowerCase();
-                        if (lt.includes('question')) hasQ = true;
-                        if (lt.includes('option')) hasOpt = true;
+                        if (lt.indexOf('question') > -1) hasQ = true;
+                        if (lt.indexOf('option') > -1) hasOpt = true;
                     }
                     if (hasQ && hasOpt) { targetTable = tbl; break; }
                 }
                 if (!targetTable) { showToast('No matching template table found', 'warning'); return []; }
-                var rows = targetTable.getElementsByTagName('w:tr');
-                var tableData = [];
-                for (var r = 0; r < rows.length; r++) {
-                    var cells = rows[r].getElementsByTagName('w:tc');
-                    var rowData = [];
-                    for (var c = 0; c < cells.length; c++) {
-                        var cell = cells[c];
+
+                function getRowCells(rowEl) {
+                    var rawCells = rowEl.getElementsByTagName('w:tc');
+                    var out = [];
+                    var colIndex = 0;
+                    for (var c = 0; c < rawCells.length; c++) {
+                        var cell = rawCells[c];
+                        var span = 1;
+                        var tcPrs = cell.getElementsByTagName('w:tcPr');
+                        if (tcPrs.length > 0) {
+                            var gs = tcPrs[0].getElementsByTagName('w:gridSpan');
+                            if (gs.length > 0) span = parseInt(gs[0].getAttribute('w:val')) || 1;
+                        }
                         var textParts = [];
                         var tEls2 = cell.getElementsByTagName('w:t');
                         for (var te2 = 0; te2 < tEls2.length; te2++) textParts.push(tEls2[te2].textContent);
                         var text = textParts.join('').trim();
+
                         var rIds = [];
                         var blips = cell.getElementsByTagName('a:blip');
                         for (var b = 0; b < blips.length; b++) {
@@ -3159,63 +3208,95 @@
                             var fn = rels[rIds[ri]];
                             if (fn && filenames.indexOf(fn) === -1) filenames.push(fn);
                         }
-                        rowData.push({ text: text, rIds: rIds, filenames: filenames });
+                        out.push({ text: text, filenames: filenames, colIndex: colIndex, span: span });
+                        colIndex += span;
                     }
-                    tableData.push(rowData);
+                    return out;
                 }
-                var headers = tableData[0].map(c => c.text.toLowerCase().trim());
+
+                var rowEls = targetTable.getElementsByTagName('w:tr');
+                var tableData = [];
+                for (var r = 0; r < rowEls.length; r++) {
+                    tableData.push(getRowCells(rowEls[r]));
+                }
+
+                var headers = tableData[0];
                 var sIdx = -1, tIdx = -1, qIdx = -1;
                 var aIdx = -1, bIdx = -1, cIdx = -1, dIdx = -1;
                 var crIdx = -1, exIdx = -1, yIdx = -1, dfIdx = -1, urlIdx = -1;
-                headers.forEach(function(h, i) {
-                    if (h.includes('subject')) sIdx = i;
-                    else if (h.includes('topic')) tIdx = i;
-                    else if (h.includes('question')) qIdx = i;
-                    else if (h.includes('option a') || h === 'a') aIdx = i;
-                    else if (h.includes('option b') || h === 'b') bIdx = i;
-                    else if (h.includes('option c') || h === 'c') cIdx = i;
-                    else if (h.includes('option d') || h === 'd') dIdx = i;
-                    else if (h.includes('correct')) crIdx = i;
-                    else if (h.includes('explanation')) exIdx = i;
-                    else if (h.includes('year')) yIdx = i;
-                    else if (h.includes('difficulty')) dfIdx = i;
-                    else if (h.includes('image url')) urlIdx = i;
+
+                headers.forEach(function(h) {
+                    var lh = h.text.toLowerCase().trim();
+                    if (lh === 'subject') sIdx = h.colIndex;
+                    else if (lh === 'topic') tIdx = h.colIndex;
+                    else if (lh === 'question text' || lh === 'question') qIdx = h.colIndex;
+                    else if (lh === 'option a') aIdx = h.colIndex;
+                    else if (lh === 'option b') bIdx = h.colIndex;
+                    else if (lh === 'option c') cIdx = h.colIndex;
+                    else if (lh === 'option d') dIdx = h.colIndex;
+                    else if (lh === 'correct answer' || lh === 'correct') crIdx = h.colIndex;
+                    else if (lh === 'explanation') exIdx = h.colIndex;
+                    else if (lh === 'year') yIdx = h.colIndex;
+                    else if (lh === 'difficulty') dfIdx = h.colIndex;
+                    else if (lh === 'image url' || lh === 'image_url') urlIdx = h.colIndex;
                 });
+
+                if (qIdx < 0 || aIdx < 0 || bIdx < 0 || cIdx < 0 || dIdx < 0) {
+                    showToast('Header row is missing required columns (Question / Option A-D)', 'error');
+                    return [];
+                }
+
+                function getCellAt(row, colIdx) {
+                    if (colIdx < 0) return null;
+                    for (var i = 0; i < row.length; i++) {
+                        if (row[i].colIndex <= colIdx && colIdx < row[i].colIndex + row[i].span) return row[i];
+                    }
+                    return null;
+                }
+
                 var questions = [];
                 for (var r2 = 1; r2 < tableData.length; r2++) {
-                    var row2 = tableData[r2];
-                    if (row2.length < 3) continue;
-                    var getText = function(i) { return (i >= 0 && i < row2.length) ? row2[i].text : ''; };
-                    var getImgs = function(i) {
-                        if (i < 0 || i >= row2.length) return [];
-                        return row2[i].filenames.map(function(fn) { return mediaFiles[fn]; }).filter(Boolean);
+                    var row = tableData[r2];
+                    var getText = function(colIdx) { var c = getCellAt(row, colIdx); return c ? c.text : ''; };
+                    var getImgs = function(colIdx) {
+                        var c = getCellAt(row, colIdx);
+                        if (!c) return [];
+                        return c.filenames.map(function(fn) { return mediaFiles[fn]; }).filter(Boolean);
                     };
+
                     var qText = getText(qIdx);
                     if (!qText) continue;
+                    if (isSampleQuestion(qText)) continue;
+
                     var qImgs = getImgs(qIdx);
                     var aImgs = getImgs(aIdx);
                     var bImgs = getImgs(bIdx);
                     var cImgs = getImgs(cIdx);
                     var dImgs = getImgs(dIdx);
+
                     var opts = [getText(aIdx), getText(bIdx), getText(cIdx), getText(dIdx)].filter(function(o) { return o !== ''; });
                     var optImgs = [];
                     if (aImgs.length) optImgs.push({ option: 'A', images: aImgs });
                     if (bImgs.length) optImgs.push({ option: 'B', images: bImgs });
                     if (cImgs.length) optImgs.push({ option: 'C', images: cImgs });
                     if (dImgs.length) optImgs.push({ option: 'D', images: dImgs });
-                    var correct = getText(crIdx);
-                    var letterMatch = correct.match(/^([A-D])\s*[)\.:]?\s*$/i);
+
+                    var correct = getText(crIdx).trim();
+                    var letterMatch = correct.match(/^([A-F])\s*[\)\.\:]?\s*$/i);
                     if (letterMatch) {
                         var li = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
-                        if (opts[li]) correct = opts[li];
+                        var allOpts = [getText(aIdx), getText(bIdx), getText(cIdx), getText(dIdx)];
+                        if (allOpts[li]) correct = allOpts[li];
                     } else if (!correct && opts.length) correct = opts[0];
+
                     var urlVal = getText(urlIdx);
-                    var imgUrl = (urlVal && urlVal.startsWith('http')) ? urlVal : null;
+                    var imgUrl = (urlVal && urlVal.indexOf('http') === 0) ? urlVal : null;
                     var qImgData = qImgs.length > 0 ? qImgs.slice() : null;
                     if (imgUrl) {
                         if (qImgData) qImgData.push(imgUrl);
                         else qImgData = [imgUrl];
                     }
+
                     questions.push({
                         subject: getText(sIdx) || 'General',
                         topic: getText(tIdx) || 'Imported',
@@ -3230,8 +3311,13 @@
                         optionImages: optImgs
                     });
                 }
-                return questions;
-            } catch (err) { console.error('Word parse error:', err); showToast('Error: ' + err.message, 'error'); return []; }
+
+                return dedupeQuestions(questions);
+            } catch (err) {
+                console.error('Word parse error:', err);
+                showToast('Error: ' + err.message, 'error');
+                return [];
+            }
         }
 
         // ========================================
@@ -3242,94 +3328,116 @@
                 if (typeof pdfjsLib === 'undefined') { showToast('PDF library not loaded', 'info'); return []; }
                 var arrayBuffer = await file.arrayBuffer();
                 var pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-                var fullText = '';
-                var imageDataList = [];
-                for (var i = 1; i <= pdf.numPages; i++) {
-                    var page = await pdf.getPage(i);
+                var questions = [];
+                var globalQNum = 0;
+
+                for (var pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    var page = await pdf.getPage(pageNum);
                     var tc = await page.getTextContent();
-                    fullText += tc.items.map(item => item.str).join(' ') + '\n';
+                    var items = tc.items.map(function(it) {
+                        return { str: it.str, x: it.transform[4], y: it.transform[5] };
+                    }).sort(function(a, b) {
+                        if (Math.abs(a.y - b.y) < 3) return a.x - b.x;
+                        return b.y - a.y;
+                    });
+
+                    var lines = [];
+                    var currentLine = null;
+                    items.forEach(function(it) {
+                        if (!currentLine || Math.abs(currentLine.y - it.y) > 3) {
+                            if (currentLine && currentLine.parts.length) lines.push(currentLine.parts.join(' '));
+                            currentLine = { y: it.y, parts: [it.str] };
+                        } else {
+                            currentLine.parts.push(it.str);
+                        }
+                    });
+                    if (currentLine && currentLine.parts.length) lines.push(currentLine.parts.join(' '));
+
+                    var pageImages = [];
                     try {
                         var ops = await page.getOperatorList();
                         for (var j = 0; j < ops.fnArray.length; j++) {
                             if (ops.fnArray[j] === pdfjsLib.OPS.paintImageXObject) {
                                 var imgIndex = ops.argsArray[j][0];
                                 try {
-                                    var imgData = await page.objs.get(imgIndex);
-                                    if (imgData && imgData.data) {
+                                    var imgData = await new Promise(function(resolve) {
+                                        var resolved = false;
+                                        try { page.objs.get(imgIndex, function(data) { if (!resolved) { resolved = true; resolve(data); } }); } catch (e) {}
+                                        setTimeout(function() { if (!resolved) { resolved = true; resolve(null); } }, 400);
+                                    });
+                                    if (imgData && imgData.data && imgData.width && imgData.height) {
                                         var canvas = document.createElement('canvas');
+                                        canvas.width = imgData.width;
+                                        canvas.height = imgData.height;
                                         var ctx = canvas.getContext('2d');
-                                        canvas.width = imgData.width || 100;
-                                        canvas.height = imgData.height || 100;
-                                        var idata = new ImageData(new Uint8ClampedArray(imgData.data.buffer), canvas.width, canvas.height);
-                                        ctx.putImageData(idata, 0, 0);
-                                        imageDataList.push(canvas.toDataURL('image/png'));
+                                        var idata = ctx.createImageData(canvas.width, canvas.height);
+                                        if (imgData.data.length === canvas.width * canvas.height * 4) {
+                                            idata.data.set(imgData.data);
+                                            ctx.putImageData(idata, 0, 0);
+                                            pageImages.push(canvas.toDataURL('image/png'));
+                                        }
                                     }
                                 } catch (e) {}
                             }
                         }
                     } catch (e) {}
-                }
-                var lines = fullText.split('\n').filter(l => l.trim());
-                var current = null, qIdx = 0;
-                var questions = [];
-                for (var li2 = 0; li2 < lines.length; li2++) {
-                    var trimmed = lines[li2].trim();
-                    var qm = trimmed.match(/^(\d+)\.\s*(.+)/);
-                    var qm2 = trimmed.match(/^(?:Question|Q)\.?\s*(\d+)[:.\s]*(.+)/i);
-                    if (qm || qm2) {
-                        if (current && current.questionText) {
-                            var imgs = [];
-                            if (imageDataList[qIdx]) imgs.push(imageDataList[qIdx]);
-                            current.imageData = imgs.length ? imgs : null;
-                            questions.push(current);
-                            qIdx++;
+
+                    var current = null;
+                    var questionCountOnPage = 0;
+                    for (var li = 0; li < lines.length; li++) {
+                        var trimmed = lines[li].trim();
+                        if (!trimmed) continue;
+                        var qm = trimmed.match(/^(\d+)[\.\)]\s*(.+)/);
+                        var qm2 = trimmed.match(/^(?:Question|Q)\s*(\d+)[:\.\)\s]*(.+)/i);
+                        if (qm || qm2) {
+                            if (current && current.questionText) { questions.push(current); globalQNum++; }
+                            var m = qm || qm2;
+                            current = {
+                                subject: 'General', topic: 'Imported',
+                                questionText: (m[2] || '').trim(),
+                                options: [], correctAnswer: '', explanation: '',
+                                year: '', difficulty: 'medium',
+                                imageData: null, imageUrl: null, optionImages: []
+                            };
+                            questionCountOnPage++;
+                        } else if (current) {
+                            var om = trimmed.match(/^([A-D])[\)\.\:]\s*(.+)/);
+                            if (om) current.options.push(om[2].trim());
+                            else {
+                                var am = trimmed.match(/(?:Answer|Correct)\s*[:\.]\s*([A-D])/i);
+                                if (am) {
+                                    var idx = am[1].toUpperCase().charCodeAt(0) - 65;
+                                    if (current.options[idx]) current.correctAnswer = current.options[idx];
+                                }
+                            }
                         }
-                        var m = qm || qm2;
-                        current = {
-                            subject: 'General', topic: 'Imported',
-                            questionText: (m[2] || '').trim(),
-                            options: [], correctAnswer: '', explanation: '',
-                            year: '', difficulty: 'medium',
-                            imageData: null, imageUrl: null, optionImages: []
-                        };
-                    } else if (current) {
-                        var om = trimmed.match(/^([A-D])[)\.:]\s*(.+)/);
-                        if (om) current.options.push(om[2].trim());
-                        else if (trimmed.toLowerCase().includes('answer:') || trimmed.toLowerCase().includes('correct:')) {
-                            var am = trimmed.match(/(?:Answer|Correct)[:.]\s*([A-D])/i);
-                            if (am) {
-                                var idx = am[1].toUpperCase().charCodeAt(0) - 65;
-                                if (current.options[idx]) current.correctAnswer = current.options[idx];
+                    }
+                    if (current && current.questionText) { questions.push(current); globalQNum++; }
+
+                    var startIdx = globalQNum - questionCountOnPage;
+                    if (pageImages.length > 0) {
+                        for (var k = 0; k < pageImages.length; k++) {
+                            var qIdxOnPage = startIdx + k;
+                            if (qIdxOnPage < questions.length && (!questions[qIdxOnPage].imageData || !questions[qIdxOnPage].imageData.length)) {
+                                questions[qIdxOnPage].imageData = [pageImages[k]];
                             }
                         }
                     }
                 }
-                if (current && current.questionText) {
-                    var imgs2 = [];
-                    if (imageDataList[qIdx]) imgs2.push(imageDataList[qIdx]);
-                    current.imageData = imgs2.length ? imgs2 : null;
-                    questions.push(current);
-                }
-                questions.forEach(function(q, idx) {
-                    if (!q.imageData || !q.imageData.length) q.imageData = [generateSampleImage(q.questionText, idx)];
-                    if (!q.options || q.options.length < 2) { q.options = ['Option 1', 'Option 2', 'Option 3', 'Option 4']; q.correctAnswer = q.options[0]; }
+
+                questions.forEach(function(q) {
+                    if (!q.options || q.options.length < 2) {
+                        q.options = ['Option 1', 'Option 2', 'Option 3', 'Option 4'];
+                        q.correctAnswer = q.options[0];
+                    }
                 });
-                return questions;
-            } catch (err) { showToast('PDF error: ' + err.message, 'error'); return []; }
-        }
-        function generateSampleImage(text, idx) {
-            var c = document.createElement('canvas');
-            c.width = 200; c.height = 80;
-            var ctx = c.getContext('2d');
-            var g = ctx.createLinearGradient(0, 0, c.width, c.height);
-            g.addColorStop(0, '#1a237e'); g.addColorStop(1, '#283593');
-            ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-            ctx.strokeStyle = '#e0e4ea'; ctx.lineWidth = 2; ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
-            ctx.fillStyle = 'rgba(255,255,255,0.9)';
-            ctx.font = 'bold 24px Arial';
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('Q' + (idx + 1), c.width / 2, c.height / 2);
-            return c.toDataURL('image/png');
+
+                return dedupeQuestions(questions);
+            } catch (err) {
+                console.error('PDF error:', err);
+                showToast('PDF error: ' + err.message, 'error');
+                return [];
+            }
         }
 
         // ========================================
@@ -3347,7 +3455,7 @@
                     var gv = function(names) {
                         for (var key in row) {
                             for (var n = 0; n < names.length; n++) {
-                                if (key.toLowerCase().includes(names[n])) return String(row[key]).trim();
+                                if (key.toLowerCase().indexOf(names[n]) > -1) return String(row[key]).trim();
                             }
                         }
                         return '';
@@ -3356,6 +3464,7 @@
                     var opts = [gv(['option a', 'optiona', 'opt a']), gv(['option b', 'optionb', 'opt b']), gv(['option c', 'optionc', 'opt c']), gv(['option d', 'optiond', 'opt d'])].filter(function(o) { return o; });
                     var ca = gv(['correct', 'answer']);
                     if (qt && opts.length >= 2 && ca) {
+                        if (isSampleQuestion(qt)) return;
                         var iu = gv(['image url', 'image_url', 'img']);
                         qs.push({
                             subject: gv(['subject']) || 'General',
@@ -3369,7 +3478,7 @@
                         });
                     }
                 });
-                return qs;
+                return dedupeQuestions(qs);
             } catch (err) { showToast('Excel error: ' + err.message, 'error'); return []; }
         }
 
@@ -3377,27 +3486,28 @@
         // CSV PARSER
         // ========================================
         function parseCSVToQuestions(text) {
-            var lines = text.split('\n').filter(l => l.trim());
+            var lines = text.split('\n').filter(function(l) { return l.trim(); });
             if (lines.length < 2) return [];
             var first = lines[0];
-            if (first.startsWith('\uFEFF')) first = first.substring(1);
+            if (first.charAt(0) === '\uFEFF') first = first.substring(1);
             var delim = ',';
-            if (first.includes('\t') && !first.includes(',')) delim = '\t';
-            var headers = first.split(delim).map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
+            if (first.indexOf('\t') > -1 && first.indexOf(',') === -1) delim = '\t';
+            var headers = first.split(delim).map(function(h) { return h.trim().replace(/^"|"$/g, '').toLowerCase(); });
             var hm = {};
             var exp = ['subject', 'topic', 'question text', 'option a', 'option b', 'option c', 'option d', 'correct answer', 'explanation', 'year', 'difficulty', 'image_url'];
             headers.forEach(function(h, i) {
-                exp.forEach(function(e) { if (h.includes(e) || e.includes(h)) hm[e] = i; });
+                exp.forEach(function(e) { if (h.indexOf(e) > -1 || e.indexOf(h) > -1) hm[e] = i; });
             });
             var qs = [];
             for (var i = 1; i < lines.length; i++) {
                 try {
-                    var row = lines[i].split(delim).map(c => c.trim().replace(/^"|"$/g, ''));
+                    var row = lines[i].split(delim).map(function(c) { return c.trim().replace(/^"|"$/g, ''); });
                     var gc = function(f) { var idx = hm[f]; return idx !== undefined && idx < row.length ? row[idx] : ''; };
                     var qt = gc('question text');
-                    var opts = [gc('option a'), gc('option b'), gc('option c'), gc('option d')].filter(o => o);
+                    var opts = [gc('option a'), gc('option b'), gc('option c'), gc('option d')].filter(function(o) { return o; });
                     var ca = gc('correct answer');
                     if (qt && opts.length >= 2 && ca) {
+                        if (isSampleQuestion(qt)) continue;
                         var iu = gc('image_url') || '';
                         qs.push({
                             subject: gc('subject') || 'General',
@@ -3412,11 +3522,11 @@
                     }
                 } catch (e) {}
             }
-            return qs;
+            return dedupeQuestions(qs);
         }
 
         // ========================================
-        // PREVIEW IMPORT (MAIN BANK)
+        // PREVIEW IMPORT
         // ========================================
         async function previewImportFile(input) {
             var file = input.files[0];
@@ -3462,7 +3572,7 @@
                 if (q.imageData && q.imageData.length) {
                     qImg = '<div class="image-gallery">';
                     q.imageData.forEach(function(img) {
-                        if (img && (img.startsWith('data:') || img.startsWith('http'))) qImg += '<img src="' + img + '" class="preview-image" />';
+                        if (img && (img.indexOf('data:') === 0 || img.indexOf('http') === 0)) qImg += '<img src="' + img + '" class="preview-image" />';
                     });
                     qImg += '</div>';
                 }
@@ -3471,7 +3581,7 @@
                     oImg = '<div class="option-images">';
                     q.optionImages.forEach(function(oi) {
                         if (oi.images) oi.images.forEach(function(img) {
-                            if (img && (img.startsWith('data:') || img.startsWith('http'))) oImg += '<img src="' + img + '" title="Option ' + oi.option + '" />';
+                            if (img && (img.indexOf('data:') === 0 || img.indexOf('http') === 0)) oImg += '<img src="' + img + '" title="Option ' + oi.option + '" />';
                         });
                     });
                     oImg += '</div>';
@@ -3489,124 +3599,259 @@
         }
 
         // ========================================
-        // IMPORT QUESTIONS TO BANK
+        // IMPORT QUESTIONS — bulletproof upsert
         // ========================================
         async function importQuestions() {
             if (APP_STATE.importData.length === 0) { showToast('No data', 'warning'); return; }
-            var imagesToUpload = [];
-            APP_STATE.importData.forEach(function(q, idx) {
-                if (q.imageData && Array.isArray(q.imageData)) {
-                    q.imageData.forEach(function(img) {
-                        if (img && img.startsWith('data:')) imagesToUpload.push({ qIdx: idx, type: 'question', data: img });
-                    });
-                }
-                if (q.optionImages && Array.isArray(q.optionImages)) {
-                    q.optionImages.forEach(function(oi) {
-                        if (oi.images && Array.isArray(oi.images)) {
-                            oi.images.forEach(function(img) {
-                                if (img && img.startsWith('data:')) imagesToUpload.push({ qIdx: idx, type: 'option', optionLetter: oi.option, data: img });
-                            });
-                        }
-                    });
-                }
-            });
-            var confirmed = await customConfirm('Import ' + APP_STATE.importData.length + ' questions with ' + imagesToUpload.length + ' images?', { type: 'info', title: 'Confirm Import', confirmText: 'Import' });
-            if (!confirmed) return;
+
+            if (APP_STATE._importRunning) {
+                showToast('Import already running, please wait...', 'warning');
+                return;
+            }
+            APP_STATE._importRunning = true;
+
+            var importSnapshot = APP_STATE.importData.slice();
+
             var btn = document.getElementById('import-btn');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
             var prog = document.getElementById('progress-container');
-            prog.classList.add('visible');
             var fill = document.getElementById('progress-bar-fill');
             var status = document.getElementById('progress-status');
             var sEl = document.getElementById('progress-success');
             var fEl = document.getElementById('progress-failed');
-            var uploadResults = {};
-            var uQ = 0, uO = 0;
-            if (imagesToUpload.length > 0) {
-                showToast('Uploading ' + imagesToUpload.length + ' images...', 'info');
-                status.textContent = 'Uploading images...';
-                var bs = 5;
-                for (var i = 0; i < imagesToUpload.length; i += bs) {
-                    var batch = imagesToUpload.slice(i, i + bs);
-                    var results = await uploadMultipleImages(batch.map(b => b.data), function(done, total) {
-                        var pct = Math.round(((i + done) / imagesToUpload.length) * 50);
-                        fill.style.width = pct + '%'; fill.textContent = pct + '%';
-                    });
-                    results.forEach(function(res, j) {
-                        var item = batch[j];
-                        if (!uploadResults[item.qIdx]) uploadResults[item.qIdx] = { question: [], options: {} };
-                        if (res.success) {
-                            if (item.type === 'question') { uploadResults[item.qIdx].question.push(res.url); uQ++; }
-                            else {
-                                if (!uploadResults[item.qIdx].options[item.optionLetter]) uploadResults[item.qIdx].options[item.optionLetter] = [];
-                                uploadResults[item.qIdx].options[item.optionLetter].push(res.url);
-                                uO++;
-                            }
-                        }
-                    });
-                }
-                status.textContent = 'Images uploaded: ' + (uQ + uO);
-            }
-            var sc = 0, ec = 0;
-            status.textContent = 'Importing questions...';
-            for (var i2 = 0; i2 < APP_STATE.importData.length; i2++) {
-                var q = APP_STATE.importData[i2];
-                try {
-                    var uploads = uploadResults[i2] || { question: [], options: {} };
-                    var imagesData = null, optionImagesData = [];
-                    if (uploads.question.length > 0) imagesData = { urls: uploads.question, resourceType: 'image' };
-                    else if (q.imageData && Array.isArray(q.imageData)) {
-                        var validUrls = q.imageData.filter(x => x && x.startsWith('http'));
-                        if (validUrls.length) imagesData = { urls: validUrls, resourceType: 'image' };
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing...';
+
+            try {
+                var imagesToUpload = [];
+                importSnapshot.forEach(function(q, idx) {
+                    if (q.imageData && Array.isArray(q.imageData)) {
+                        q.imageData.forEach(function(img) {
+                            if (img && img.indexOf('data:') === 0) imagesToUpload.push({ qIdx: idx, type: 'question', data: img });
+                        });
                     }
-                    var letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 };
-                    for (var letter in uploads.options) {
-                        var idx2 = letterToIdx[letter];
-                        if (idx2 !== undefined) uploads.options[letter].forEach(url => optionImagesData.push({ optionIndex: idx2, url: url }));
-                    }
-                    if (q.optionImages) {
+                    if (q.optionImages && Array.isArray(q.optionImages)) {
                         q.optionImages.forEach(function(oi) {
-                            var idx3 = letterToIdx[oi.option];
-                            if (idx3 !== undefined && oi.images) {
+                            if (oi.images && Array.isArray(oi.images)) {
                                 oi.images.forEach(function(img) {
-                                    if (img && img.startsWith('http')) optionImagesData.push({ optionIndex: idx3, url: img });
+                                    if (img && img.indexOf('data:') === 0) imagesToUpload.push({ qIdx: idx, type: 'option', optionLetter: oi.option, data: img });
                                 });
                             }
                         });
                     }
-                    var data = {
-                        subject: q.subject || 'General',
-                        topic: q.topic || 'Imported',
-                        questionText: q.questionText,
-                        options: q.options,
-                        correctAnswer: q.correctAnswer,
-                        explanation: q.explanation || '',
-                        year: q.year ? parseInt(q.year) : null,
-                        difficulty: q.difficulty || 'medium',
-                        questionType: 'objective',
-                        publicationStatus: 'published',
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        createdBy: auth.currentUser ? auth.currentUser.uid : null,
-                        version: 1
-                    };
-                    if (imagesData) data.images = imagesData;
-                    if (optionImagesData.length) data.optionImages = optionImagesData;
-                    await db.collection('questions').add(data);
-                    sc++;
-                } catch (err) { console.error('Import error:', err); ec++; }
-                var pct2 = 50 + Math.round(((i2 + 1) / APP_STATE.importData.length) * 50);
-                fill.style.width = pct2 + '%'; fill.textContent = pct2 + '%';
-                status.textContent = 'Importing ' + (i2 + 1) + ' of ' + APP_STATE.importData.length + '...';
-                sEl.textContent = sc + ' imported'; fEl.textContent = ec + ' failed';
-            }
-            status.textContent = 'Import complete!';
-            showToast('Done! ' + sc + ' imported, ' + ec + ' failed.', sc > 0 ? 'success' : 'error');
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-check"></i> Import All Questions';
-            if (sc > 0) {
-                loadQuestions(); loadDashboardData();
-                setTimeout(function() { closeModal('import-modal'); clearImportPreview(); }, 2500);
+                });
+
+                var replaceMode = false;
+                var replaceCb = document.getElementById('replace-existing-checkbox');
+                if (replaceCb) replaceMode = replaceCb.checked;
+                try { localStorage.setItem('eva_replace_import', replaceMode ? '1' : '0'); } catch (e) {}
+
+                var confirmMsg = 'Import ' + importSnapshot.length + ' questions with ' + imagesToUpload.length + ' images?';
+                if (replaceMode) confirmMsg = 'REPLACE MODE\n\n' + confirmMsg + '\n\nAll existing questions in the subjects present in this file will be PERMANENTLY DELETED first. Continue?';
+                var confirmed = await customConfirm(confirmMsg, {
+                    type: replaceMode ? 'danger' : 'info',
+                    title: replaceMode ? 'Confirm Replace & Import' : 'Confirm Import',
+                    confirmText: replaceMode ? 'Delete & Import' : 'Import'
+                });
+                if (!confirmed) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-check"></i> Import All Questions';
+                    APP_STATE._importRunning = false;
+                    return;
+                }
+
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+                prog.classList.add('visible');
+
+                if (replaceMode) {
+                    var subjectsInImport = {};
+                    importSnapshot.forEach(function(q) {
+                        var subj = q.subject || 'General';
+                        subjectsInImport[subj] = true;
+                    });
+                    var subjectList = Object.keys(subjectsInImport);
+                    status.textContent = 'Deleting existing questions for: ' + subjectList.join(', ') + '...';
+                    fill.style.width = '5%'; fill.textContent = '5%';
+                    var totalDeleted = 0;
+                    for (var si = 0; si < subjectList.length; si++) {
+                        var subj = subjectList[si];
+                        var existing = await db.collection('questions').where('subject', '==', subj).get();
+                        var docs = existing.docs;
+                        for (var di = 0; di < docs.length; di += 500) {
+                            var batch = db.batch();
+                            var chunk = docs.slice(di, di + 500);
+                            chunk.forEach(function(d) { batch.delete(d.ref); });
+                            await batch.commit();
+                            totalDeleted += chunk.length;
+                        }
+                    }
+                    status.textContent = 'Deleted ' + totalDeleted + ' existing questions.';
+                    showToast('Deleted ' + totalDeleted + ' existing question(s)', 'info');
+                }
+
+                var uploadResults = {};
+                var uQ = 0, uO = 0;
+                if (imagesToUpload.length > 0) {
+                    status.textContent = 'Uploading ' + imagesToUpload.length + ' images...';
+                    for (var ui = 0; ui < imagesToUpload.length; ui++) {
+                        var item = imagesToUpload[ui];
+                        try {
+                            var blob = dataURLToBlob(item.data);
+                            if (!blob) continue;
+                            var f = new File([blob], 'q' + item.qIdx + '_' + ui + '.png', { type: blob.type || 'image/png' });
+                            var res = await uploadToCloudinary(f);
+                            if (!res || !res.secure_url) continue;
+
+                            if (!uploadResults[item.qIdx]) uploadResults[item.qIdx] = { question: [], options: {} };
+                            if (item.type === 'question') {
+                                uploadResults[item.qIdx].question.push(res.secure_url);
+                                uQ++;
+                            } else {
+                                if (!uploadResults[item.qIdx].options[item.optionLetter]) uploadResults[item.qIdx].options[item.optionLetter] = [];
+                                uploadResults[item.qIdx].options[item.optionLetter].push(res.secure_url);
+                                uO++;
+                            }
+                        } catch (err) {
+                            console.error('Image upload failed:', err);
+                        }
+                        var pct = 5 + Math.round(((ui + 1) / imagesToUpload.length) * 45);
+                        fill.style.width = pct + '%'; fill.textContent = pct + '%';
+                        status.textContent = 'Uploaded ' + (ui + 1) + ' of ' + imagesToUpload.length + '...';
+                    }
+                    status.textContent = 'Images uploaded: ' + (uQ + uO);
+                }
+
+                var sc = 0, ec = 0;
+                status.textContent = 'Importing questions...';
+                for (var i2 = 0; i2 < importSnapshot.length; i2++) {
+                    var q = importSnapshot[i2];
+                    try {
+                        var uploads = uploadResults[i2] || { question: [], options: {} };
+                        var imagesData = null;
+                        var optionImagesData = [];
+
+                        if (uploads.question.length > 0) {
+                            imagesData = { urls: uploads.question, resourceType: 'image' };
+                        } else if (q.imageData && Array.isArray(q.imageData)) {
+                            var validUrls = q.imageData.filter(function(x) { return x && x.indexOf('http') === 0; });
+                            if (validUrls.length) imagesData = { urls: validUrls, resourceType: 'image' };
+                        }
+
+                        var letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 };
+                        for (var letter in uploads.options) {
+                            var idx2 = letterToIdx[letter];
+                            if (idx2 !== undefined) {
+                                uploads.options[letter].forEach(function(url) {
+                                    optionImagesData.push({ optionIndex: idx2, url: url });
+                                });
+                            }
+                        }
+                        if (q.optionImages) {
+                            q.optionImages.forEach(function(oi) {
+                                var idx3 = letterToIdx[oi.option];
+                                if (idx3 !== undefined && oi.images) {
+                                    oi.images.forEach(function(img) {
+                                        if (img && img.indexOf('http') === 0) optionImagesData.push({ optionIndex: idx3, url: img });
+                                    });
+                                }
+                            });
+                        }
+
+                        var data = {
+                            subject: q.subject || 'General',
+                            topic: q.topic || 'Imported',
+                            questionText: q.questionText,
+                            options: q.options,
+                            correctAnswer: q.correctAnswer,
+                            explanation: q.explanation || '',
+                            year: q.year ? parseInt(q.year) : null,
+                            difficulty: q.difficulty || 'medium',
+                            questionType: 'objective',
+                            publicationStatus: 'published',
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            createdBy: auth.currentUser ? auth.currentUser.uid : null,
+                            version: 1
+                        };
+                        if (imagesData) data.images = imagesData;
+                        if (optionImagesData.length) data.optionImages = optionImagesData;
+
+                        var contentKey = (data.subject || '') + '|' + (data.questionText || '').trim().toLowerCase() + '|' + (data.correctAnswer || '').trim().toLowerCase();
+                        var contentHash = await hashString(contentKey);
+                        data.contentHash = contentHash;
+
+                        // ---------- Bulletproof upsert ----------
+                        var existingDoc = null;
+                        try {
+                            var existingSnap = await db.collection('questions').where('contentHash', '==', contentHash).limit(1).get();
+                            if (!existingSnap.empty) existingDoc = existingSnap.docs[0];
+                        } catch (e) {}
+
+                        if (existingDoc) {
+                            var updateData = Object.assign({}, data);
+                            delete updateData.createdAt;
+                            updateData.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+                            if (!imagesData) {
+                                updateData.images = firebase.firestore.FieldValue.delete();
+                                updateData.image = firebase.firestore.FieldValue.delete();
+                            }
+                            if (optionImagesData.length === 0) updateData.optionImages = firebase.firestore.FieldValue.delete();
+                            try {
+                                await db.collection('questions').doc(existingDoc.id).update(updateData);
+                                sc++;
+                            } catch (updateErr) {
+                                if (updateErr.code === 'not-found' || (updateErr.message && updateErr.message.indexOf('No document') > -1)) {
+                                    await db.collection('questions').add(data);
+                                    sc++;
+                                } else {
+                                    throw updateErr;
+                                }
+                            }
+                        } else {
+                            try {
+                                await db.collection('questions').add(data);
+                                sc++;
+                            } catch (addErr) {
+                                // Rare: doc appeared between lookup and add — retry as update
+                                try {
+                                    var retrySnap = await db.collection('questions').where('contentHash', '==', contentHash).limit(1).get();
+                                    if (!retrySnap.empty) {
+                                        await db.collection('questions').doc(retrySnap.docs[0].id).update(data);
+                                        sc++;
+                                    } else {
+                                        throw addErr;
+                                    }
+                                } catch (retryErr) {
+                                    console.error('Import retry failed:', retryErr);
+                                    ec++;
+                                }
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Import failed at index ' + i2 + ':', err);
+                        ec++;
+                    }
+                    var pct2 = 50 + Math.round(((i2 + 1) / importSnapshot.length) * 50);
+                    fill.style.width = pct2 + '%'; fill.textContent = pct2 + '%';
+                    status.textContent = 'Importing ' + (i2 + 1) + ' of ' + importSnapshot.length + '...';
+                    sEl.textContent = sc + ' imported'; fEl.textContent = ec + ' failed';
+                }
+
+                var summary = replaceMode ? 'Replaced & imported ' + sc + ' questions.' : 'Imported ' + sc + ' questions.';
+                if (ec > 0) summary += ' ' + ec + ' failed.';
+                status.textContent = 'Import complete! ' + summary;
+                showToast('Done! ' + summary, sc > 0 ? 'success' : 'error');
+
+                if (sc > 0) {
+                    loadQuestions(); loadDashboardData();
+                    setTimeout(function() { closeModal('import-modal'); clearImportPreview(); }, 2500);
+                }
+            } catch (err) {
+                console.error('Import failed:', err);
+                showToast('Import failed: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check"></i> Import All Questions';
+                APP_STATE._importRunning = false;
             }
         }
         function clearImportPreview() {
@@ -3626,7 +3871,7 @@
         }
 
         // ========================================
-        // IMPORT TO QUIZ (SEPARATE FLOW)
+        // IMPORT TO QUIZ
         // ========================================
         async function previewImportQuizFile(input) {
             var file = input.files[0];
@@ -3675,7 +3920,8 @@
                     id: 'import_' + Date.now() + '_' + i,
                     questionText: q.questionText, options: q.options,
                     correctAnswer: q.correctAnswer, subject: q.subject, topic: q.topic,
-                    explanation: q.explanation || '', isCustom: false, year: q.year || ''
+                    explanation: q.explanation || '', isCustom: false, year: q.year || '',
+                    imageData: q.imageData || null
                 });
             });
             renderQuizQuestions();
@@ -3726,10 +3972,14 @@
             document.getElementById('auth-container').style.display = 'flex';
             renderOptions();
             renderQuizQuestions();
-            console.log('✅ EVA Admin loaded — ALL features restored');
+            try {
+                if (localStorage.getItem('eva_replace_import') === '1') {
+                    var cb = document.getElementById('replace-existing-checkbox');
+                    if (cb) cb.checked = true;
+                }
+            } catch (e) {}
         });
 
-        // Expose globals
         window.handleLogin = handleLogin;
         window.handleResetPassword = handleResetPassword;
         window.handleLogout = handleLogout;
