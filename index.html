@@ -570,6 +570,22 @@
                             <i class="fas fa-sync"></i> Refresh
                         </button>
                     </div>
+                    <div class="filter-bar">
+                        <div class="filter-group" style="flex:2;">
+                            <label for="student-search">Search</label>
+                            <input type="search" id="student-search" placeholder="Name or email..." oninput="renderStudents(APP_STATE.students)" />
+                        </div>
+                        <div class="filter-group">
+                            <label for="student-status-filter">Status</label>
+                            <select id="student-status-filter" onchange="renderStudents(APP_STATE.students)">
+                                <option value="">All</option>
+                                <option value="active">Active</option>
+                                <option value="pending">Pending</option>
+                                <option value="disabled">Disabled</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </div>
+                    </div>
                     <div class="card">
                         <div class="card-body" style="padding: 0;">
                             <div class="table-wrapper">
@@ -920,8 +936,8 @@
                     </div>
                     <div class="form-group">
                         <label for="student-password">Password</label>
-                        <input type="password" id="student-password" class="form-control" placeholder="Temp123!" />
-                        <span class="help-text">Leave blank to keep current password</span>
+                        <input type="password" id="student-password" class="form-control" placeholder="Leave blank to auto-generate" />
+                        <span class="help-text">New student only. Editing: email and password cannot be changed here (use the key button to send a reset email).</span>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline" onclick="closeModal('student-modal')">Cancel</button>
@@ -1106,6 +1122,16 @@
                             <option value="archived">Archived</option>
                         </select>
                     </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="quiz-start">Opens (optional)</label>
+                            <input type="datetime-local" id="quiz-start" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label for="quiz-end">Closes (optional)</label>
+                            <input type="datetime-local" id="quiz-end" class="form-control" />
+                        </div>
+                    </div>
                     <hr style="margin: 16px 0; border-color: var(--gray-200);" />
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
                         <h4 style="font-size: 15px;">Quiz Questions</h4>
@@ -1251,6 +1277,12 @@
                                 <option value="archived">Archived</option>
                             </select>
                         </div>
+                    </div>
+                    <div class="form-group" style="background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 12px 14px;">
+                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin:0;">
+                            <input type="checkbox" id="announcement-notify" checked style="width:18px; height:18px;" />
+                            <span><i class="fas fa-bell"></i> Send phone notification to students <small id="announcement-notify-hint" style="display:block; color: var(--gray-500); font-weight:400;">Only sent when Status is "Published".</small></span>
+                        </label>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline" onclick="closeModal('announcement-modal')">Cancel</button>
@@ -1493,6 +1525,10 @@
         const auth = firebase.auth();
         const db = firebase.firestore();
         const storage = firebase.storage();
+        // Second Firebase app: used to create student accounts WITHOUT logging the admin out
+        const secondaryApp = firebase.initializeApp(firebaseConfig, 'secondary');
+        const secondaryAuth = secondaryApp.auth();
+        function escHtml(v) { return String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
         if (typeof pdfjsLib !== 'undefined') {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -1661,6 +1697,8 @@
             var messages = {
                 'auth/user-not-found': 'No account found',
                 'auth/wrong-password': 'Incorrect password',
+                'auth/invalid-credential': 'Incorrect email or password',
+                'auth/user-disabled': 'This account has been disabled',
                 'auth/too-many-requests': 'Too many attempts',
                 'auth/email-already-in-use': 'Email already registered',
                 'auth/invalid-email': 'Invalid email',
@@ -1675,7 +1713,6 @@
                 APP_STATE.currentUser = user;
                 if (!user.emailVerified) {
                     try {
-                        await user.sendEmailVerification();
                         await auth.signOut();
                         document.getElementById('auth-container').style.display = 'flex';
                         document.getElementById('dashboard-container').classList.remove('active');
@@ -1710,8 +1747,8 @@
                     } else {
                         var sd = await db.collection('studentProfiles').doc(user.uid).get();
                         if (sd.exists) {
-                            showToast('This is the admin portal.', 'warning');
-                            window.location.href = 'index.html';
+                            showToast('This is the admin portal. Students must use the student app.', 'warning');
+                            await auth.signOut();
                             return;
                         } else {
                             showToast('Account not authorized.', 'error');
@@ -1765,7 +1802,7 @@
             if (page === 'quiz-scores') loadQuizScores();
         }
         function switchContentTab(tab) {
-            document.querySelectorAll('.tabs .tab').forEach(function(t) { t.classList.toggle('active', t.textContent.toLowerCase() === tab); });
+            document.querySelectorAll('.tabs .tab').forEach(function(t) { t.classList.toggle('active', t.textContent.toLowerCase().indexOf(tab) === 0); });
             document.querySelectorAll('.content-tab').forEach(function(el) { el.classList.add('hidden'); });
             var target = document.getElementById('content-' + tab);
             if (target) target.classList.remove('hidden');
@@ -1795,8 +1832,19 @@
                 APP_STATE.quizQuestions = [];
                 renderQuizQuestions();
             }
+            if (id === 'student-modal') {
+                document.getElementById('student-form').reset();
+                document.getElementById('student-id').value = '';
+                document.getElementById('student-modal-title').textContent = 'Add Student';
+                document.getElementById('student-email').readOnly = false;
+            }
+            if (id === 'cohort-modal') {
+                document.getElementById('cohort-form').reset();
+                document.getElementById('cohort-id').value = '';
+                document.getElementById('cohort-modal-title').textContent = 'New Cohort';
+            }
             if (id === 'knowledge-modal') document.getElementById('knowledge-form').reset();
-            if (id === 'announcement-modal') { document.getElementById('announcement-form').reset(); document.getElementById('announcement-id').value = ''; }
+            if (id === 'announcement-modal') { document.getElementById('announcement-form').reset(); document.getElementById('announcement-id').value = ''; document.getElementById('announcement-notify').checked = true; document.getElementById('announcement-notify-hint').textContent = 'Only sent when Status is "Published".'; document.getElementById('announcement-modal-title').textContent = 'New Announcement'; }
             if (id === 'import-modal') clearImportPreview();
             if (id === 'import-quiz-modal') clearImportQuizPreview();
             if (id === 'add-existing-modal') {
@@ -1959,7 +2007,6 @@
         // STUDENTS
         // ========================================
         async function loadStudents() {
-            if (APP_STATE.dataLoaded.students && APP_STATE.students.length > 0) { renderStudents(APP_STATE.students); return; }
             try {
                 var s = await db.collection('studentProfiles').orderBy('name', 'asc').get();
                 APP_STATE.students = [];
@@ -2003,14 +2050,23 @@
         }
         function renderStudents(students) {
             var tb = document.getElementById('students-table-body');
-            if (!students || students.length === 0) {
-                tb.innerHTML = '<tr><td colspan="6" class="text-center" style="padding: 40px;"><p style="color: var(--gray-400);">No students enrolled</p></td></tr>';
+            var q = (document.getElementById('student-search') ? document.getElementById('student-search').value : '').toLowerCase().trim();
+            var sf = document.getElementById('student-status-filter') ? document.getElementById('student-status-filter').value : '';
+            var list = (students || []).filter(function(st) {
+                var d = st.data;
+                if (sf && (d.status || 'pending') !== sf) return false;
+                if (q && ((d.name || '') + ' ' + (d.email || '')).toLowerCase().indexOf(q) === -1) return false;
+                return true;
+            });
+            if (list.length === 0) {
+                tb.innerHTML = '<tr><td colspan="6" class="text-center" style="padding: 40px;"><p style="color: var(--gray-400);">' + ((students && students.length) ? 'No students match your filter' : 'No students enrolled') + '</p></td></tr>';
                 return;
             }
             var html = '';
-            students.forEach(function(student) {
+            list.forEach(function(student) {
                 var d = student.data;
-                var sc = d.status === 'active' ? 'active' : d.status === 'pending' ? 'pending' : 'inactive';
+                var status = d.status || 'pending';
+                var sc = status === 'active' ? 'active' : status === 'pending' ? 'pending' : 'inactive';
                 var sdata = APP_STATE.studentScores && APP_STATE.studentScores[student.id];
                 var scoreBar = '<span style="color: var(--gray-400); font-size: 12px;">No attempts</span>';
                 if (sdata && sdata.attempts > 0) {
@@ -2018,12 +2074,46 @@
                     var color = avg >= 70 ? 'var(--success)' : avg >= 50 ? 'var(--warning)' : 'var(--danger)';
                     scoreBar = '<div style="display:flex;align-items:center;gap:8px;"><div style="width:60px;height:8px;background:var(--gray-200);border-radius:4px;overflow:hidden;"><div style="width:' + avg + '%;height:100%;background:' + color + ';"></div></div><span style="font-weight:600;font-size:13px;color:' + color + ';">' + avg + '%</span><span style="font-size:11px;color:var(--gray-400);background:var(--gray-100);padding:0 8px;border-radius:10px;">' + sdata.attempts + ' att.</span></div>';
                 }
-                html += '<tr><td><strong>' + (d.name || 'N/A') + '</strong></td><td>' + (d.email || 'N/A') + '</td><td>' + (d.cohort || '—') + '</td>';
-                html += '<td><span class="status-badge ' + sc + '">' + (d.status || 'pending') + '</span></td>';
+                var cohortName = d.cohort || '—';
+                var co = APP_STATE.cohorts.find(function(c) { return c.id === d.cohort; });
+                if (co) cohortName = co.data.displayName || co.data.name;
+                var id = student.id;
+                var toggleBtn = '';
+                if (status === 'active') toggleBtn = '<button class="btn btn-warning btn-sm" title="Disable account" onclick="setStudentStatus(\'' + id + '\', \'disabled\')"><i class="fas fa-ban"></i></button> ';
+                else if (status === 'disabled') toggleBtn = '<button class="btn btn-success btn-sm" title="Enable account" onclick="setStudentStatus(\'' + id + '\', \'active\')"><i class="fas fa-unlock"></i></button> ';
+                else toggleBtn = '<button class="btn btn-success btn-sm" title="Approve" onclick="setStudentStatus(\'' + id + '\', \'active\')"><i class="fas fa-check"></i></button> ';
+                html += '<tr><td><strong>' + escHtml(d.name || 'N/A') + '</strong></td><td>' + escHtml(d.email || 'N/A') + '</td><td>' + escHtml(cohortName) + '</td>';
+                html += '<td><span class="status-badge ' + sc + '">' + escHtml(status) + '</span></td>';
                 html += '<td>' + scoreBar + '</td>';
-                html += '<td><button class="btn btn-primary btn-sm" onclick="editStudent(\'' + student.id + '\')"><i class="fas fa-edit"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteStudent(\'' + student.id + '\')"><i class="fas fa-trash"></i></button></td></tr>';
+                html += '<td style="white-space:nowrap;">' + toggleBtn +
+                    '<button class="btn btn-primary btn-sm" title="Edit" onclick="editStudent(\'' + id + '\')"><i class="fas fa-edit"></i></button> ' +
+                    '<button class="btn btn-outline btn-sm" title="Send password reset email" onclick="sendStudentReset(\'' + id + '\')"><i class="fas fa-key"></i></button> ' +
+                    '<button class="btn btn-danger btn-sm" title="Delete permanently" onclick="deleteStudent(\'' + id + '\')"><i class="fas fa-trash"></i></button></td></tr>';
             });
             tb.innerHTML = html;
+        }
+        async function setStudentStatus(id, status) {
+            var labels = { disabled: ['Disable Account', 'This student will be signed out and will not be able to log in until you enable the account again.', 'warning', 'Disable'], active: ['Enable / Approve Account', 'This student will be able to log in.', 'success', 'Enable'] };
+            var l = labels[status];
+            var ok = await customConfirm(l[1], { type: l[2], title: l[0], confirmText: l[3] });
+            if (!ok) return;
+            try {
+                var upd = { status: status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+                if (status === 'disabled') upd.disabledAt = firebase.firestore.FieldValue.serverTimestamp();
+                if (status === 'active') upd.approvedAt = firebase.firestore.FieldValue.serverTimestamp();
+                await db.collection('studentProfiles').doc(id).update(upd);
+                showToast(status === 'disabled' ? 'Account disabled' : 'Account enabled', status === 'disabled' ? 'warning' : 'success');
+                APP_STATE.dataLoaded.dashboard = false;
+                loadStudents(); loadDashboardData(); loadPendingApprovals();
+            } catch (err) { showToast('Error: ' + err.message, 'error'); }
+        }
+        async function sendStudentReset(id) {
+            var s = APP_STATE.students.find(function(x) { return x.id === id; });
+            if (!s || !s.data.email) return;
+            var ok = await customConfirm('Send a password reset email to ' + s.data.email + '?', { type: 'info', title: 'Reset Password', confirmText: 'Send' });
+            if (!ok) return;
+            try { await auth.sendPasswordResetEmail(s.data.email); showToast('Reset email sent', 'success'); }
+            catch (err) { showToast('Error: ' + getAuthErrorMessage(err.code), 'error'); }
         }
         async function saveStudent(e) {
             e.preventDefault();
@@ -2034,12 +2124,17 @@
             var password = document.getElementById('student-password').value;
             try {
                 if (!id) {
-                    var uc = await auth.createUserWithEmailAndPassword(email, password || 'Temp123!');
-                    await uc.user.sendEmailVerification();
-                    await db.collection('studentProfiles').doc(uc.user.uid).set({ name: name, email: email, cohort: cohort, status: 'active', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-                    showToast('Student created!', 'success');
+                    // create on the SECOND app so the admin stays logged in
+                    var usedPassword = password || (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6).toUpperCase() + '#7');
+                    var uc = await secondaryAuth.createUserWithEmailAndPassword(email, usedPassword);
+                    var newUid = uc.user.uid;
+                    try { await uc.user.sendEmailVerification(); } catch (ve) { console.warn('Verification email failed', ve); }
+                    await secondaryAuth.signOut();
+                    await db.collection('studentProfiles').doc(newUid).set({ name: name, email: email, cohort: cohort, status: 'active', createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdByAdmin: true });
+                    showToast('Student created! A verification email was sent to them.', 'success');
+                    if (!password) await customAlert('Temporary password for ' + email + ':\n\n' + usedPassword + '\n\nShare it with the student (they can change it with Forgot Password).', { title: 'Student created', type: 'success' });
                 } else {
-                    await db.collection('studentProfiles').doc(id).update({ name: name, email: email, cohort: cohort, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    await db.collection('studentProfiles').doc(id).update({ name: name, cohort: cohort, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
                     showToast('Student updated!', 'success');
                 }
                 closeModal('student-modal');
@@ -2055,23 +2150,36 @@
             document.getElementById('student-id').value = id;
             document.getElementById('student-name').value = s.data.name || '';
             document.getElementById('student-email').value = s.data.email || '';
+            document.getElementById('student-email').readOnly = true;
             document.getElementById('student-cohort').value = s.data.cohort || '';
             document.getElementById('student-password').value = '';
             document.getElementById('student-modal-title').textContent = 'Edit Student';
             openModal('student-modal');
         }
+        async function deleteInChunks(snapshot) {
+            var docs = snapshot.docs, n = 0;
+            for (var i = 0; i < docs.length; i += 400) {
+                var b = db.batch();
+                docs.slice(i, i + 400).forEach(function(d) { b.delete(d.ref); });
+                await b.commit();
+                n += Math.min(400, docs.length - i);
+            }
+            return n;
+        }
         async function deleteStudent(id) {
-            var confirmed = await customConfirm('Are you sure you want to delete this student? This action cannot be undone.', { type: 'danger', title: 'Delete Student', confirmText: 'Delete' });
+            var s = APP_STATE.students.find(function(x) { return x.id === id; });
+            var label = s ? (s.data.name || s.data.email) : 'this student';
+            var confirmed = await customConfirm('Permanently delete ' + label + '? Their profile, enrolments and ALL quiz results will be erased. This cannot be undone.', { type: 'danger', title: 'Delete Student', confirmText: 'Delete Permanently' });
             if (!confirmed) return;
             try {
-                await db.collection('studentProfiles').doc(id).delete();
+                var att = await db.collection('quizAttempts').where('studentId', '==', id).get();
+                await deleteInChunks(att);
                 var enr = await db.collection('enrolments').where('studentId', '==', id).get();
-                var batch = db.batch();
-                enr.forEach(function(d) { batch.delete(d.ref); });
-                await batch.commit();
+                await deleteInChunks(enr);
+                await db.collection('studentProfiles').doc(id).delete();
                 showToast('Student deleted', 'success');
-                APP_STATE.dataLoaded.students = false;
-                loadStudents(); loadDashboardData();
+                APP_STATE.dataLoaded.dashboard = false;
+                loadStudents(); loadDashboardData(); loadQuizScores();
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
         }
 
@@ -2080,11 +2188,18 @@
         // ========================================
         async function loadPendingApprovals() {
             try {
-                var s = await db.collection('studentProfiles').where('status', '==', 'pending').get();
+                var s = await db.collection('studentProfiles').where('status', 'in', ['pending', 'rejected']).get();
                 APP_STATE.pendingApprovals = [];
                 s.forEach(function(d) { APP_STATE.pendingApprovals.push({ id: d.id, data: d.data() }); });
+                // pending first, then rejected
+                APP_STATE.pendingApprovals.sort(function(a, b) {
+                    if (a.data.status === b.data.status) return 0;
+                    return a.data.status === 'pending' ? -1 : 1;
+                });
                 renderPendingApprovals(APP_STATE.pendingApprovals);
-            } catch (err) { showToast('Error loading approvals', 'error'); }
+                var pc = APP_STATE.pendingApprovals.filter(function(x) { return x.data.status === 'pending'; }).length;
+                ['approval-count-badge', 'pending-count', 'bottom-approval-count', 'stat-pending'].forEach(function(i) { var el = document.getElementById(i); if (el) el.textContent = pc; });
+            } catch (err) { console.error(err); showToast('Error loading approvals: ' + err.message, 'error'); }
         }
         function renderPendingApprovals(approvals) {
             var tb = document.getElementById('approvals-table-body');
@@ -2096,8 +2211,9 @@
             approvals.forEach(function(s) {
                 var d = s.data;
                 var date = d.createdAt ? new Date(d.createdAt.seconds * 1000).toLocaleDateString() : 'Recently';
-                html += '<tr><td><strong>' + (d.name || 'N/A') + '</strong></td><td>' + (d.email || 'N/A') + '</td><td>' + date + '</td><td><span class="status-badge pending">Pending</span></td>';
-                html += '<td><button class="btn btn-success btn-sm" onclick="approveStudent(\'' + s.id + '\')"><i class="fas fa-check"></i> Approve</button> <button class="btn btn-danger btn-sm" onclick="rejectStudent(\'' + s.id + '\')"><i class="fas fa-times"></i> Reject</button></td></tr>';
+                var isRej = d.status === 'rejected';
+                html += '<tr><td><strong>' + escHtml(d.name || 'N/A') + '</strong></td><td>' + escHtml(d.email || 'N/A') + '</td><td>' + date + '</td><td><span class="status-badge ' + (isRej ? 'inactive' : 'pending') + '">' + (isRej ? 'Rejected' : 'Pending') + '</span></td>';
+                html += '<td><button class="btn btn-success btn-sm" onclick="approveStudent(\'' + s.id + '\')"><i class="fas fa-check"></i> Approve</button> ' + (isRej ? '' : '<button class="btn btn-danger btn-sm" onclick="rejectStudent(\'' + s.id + '\')"><i class="fas fa-times"></i> Reject</button>') + '</td></tr>';
             });
             tb.innerHTML = html;
         }
@@ -2106,15 +2222,19 @@
             if (!confirmed) return;
             try {
                 await db.collection('studentProfiles').doc(id).update({ status: 'active', approvedAt: firebase.firestore.FieldValue.serverTimestamp() });
-                var sd = await db.collection('appSettings').doc('platform').get();
-                var cid = sd.exists && sd.data().currentCohort ? sd.data().currentCohort : null;
-                if (cid) {
-                    var ex = await db.collection('enrolments').where('studentId', '==', id).where('cohortId', '==', cid).get();
-                    if (ex.empty) {
-                        await db.collection('enrolments').add({ studentId: id, cohortId: cid, status: 'active', startDate: firebase.firestore.FieldValue.serverTimestamp(), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                try {
+                    var sd = await db.collection('appSettings').doc('platform').get();
+                    var cid = sd.exists && sd.data().currentCohort ? sd.data().currentCohort : null;
+                    if (cid) {
+                        await db.collection('studentProfiles').doc(id).update({ cohort: cid });
+                        var ex = await db.collection('enrolments').where('studentId', '==', id).where('cohortId', '==', cid).get();
+                        if (ex.empty) {
+                            await db.collection('enrolments').add({ studentId: id, cohortId: cid, status: 'active', startDate: firebase.firestore.FieldValue.serverTimestamp(), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        }
                     }
-                }
+                } catch (enrErr) { console.warn('Enrolment step skipped:', enrErr); }
                 showToast('Student approved!', 'success');
+                APP_STATE.dataLoaded.dashboard = false;
                 loadPendingApprovals(); loadStudents(); loadDashboardData();
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
         }
@@ -2124,7 +2244,8 @@
             try {
                 await db.collection('studentProfiles').doc(id).update({ status: 'rejected', rejectedAt: firebase.firestore.FieldValue.serverTimestamp() });
                 showToast('Student rejected', 'warning');
-                loadPendingApprovals(); loadDashboardData();
+                APP_STATE.dataLoaded.dashboard = false;
+                loadPendingApprovals(); loadStudents(); loadDashboardData();
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
         }
 
@@ -2337,17 +2458,29 @@
                 subject: document.getElementById('quiz-subject').value,
                 timeLimit: parseInt(document.getElementById('quiz-time-limit').value) || 30,
                 status: document.getElementById('quiz-status').value,
+                startDate: document.getElementById('quiz-start').value ? firebase.firestore.Timestamp.fromDate(new Date(document.getElementById('quiz-start').value)) : null,
+                endDate: document.getElementById('quiz-end').value ? firebase.firestore.Timestamp.fromDate(new Date(document.getElementById('quiz-end').value)) : null,
                 questions: APP_STATE.quizQuestions,
                 questionCount: APP_STATE.quizQuestions.length,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             };
             if (APP_STATE.quizQuestions.length === 0) { showToast('Add at least one question', 'warning'); return; }
+            var prevQuiz = id ? APP_STATE.quizzes.find(function(x) { return x.id === id; }) : null;
+            var wasPublished = !!(prevQuiz && prevQuiz.data.status === 'published');
             try {
                 if (id) { await db.collection('quizzes').doc(id).update(data); showToast('Quiz updated!', 'success'); }
                 else { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); data.createdBy = auth.currentUser ? auth.currentUser.uid : null; await db.collection('quizzes').add(data); showToast('Quiz created!', 'success'); }
                 closeModal('quiz-modal');
                 loadQuizzes();
+                if (data.status === 'published' && !wasPublished) sendPush('📝 New quiz available', (data.name || 'A new quiz') + ' is now open. Tap to start.', 'normal');
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
+        }
+        function tsToLocalInput(ts) {
+            if (!ts) return '';
+            var d = ts.toDate ? ts.toDate() : new Date(ts);
+            if (isNaN(d.getTime())) return '';
+            var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
         }
         function editQuiz(id) {
             var q = APP_STATE.quizzes.find(function(x) { return x.id === id; });
@@ -2358,6 +2491,8 @@
             document.getElementById('quiz-subject').value = q.data.subject || 'General';
             document.getElementById('quiz-time-limit').value = q.data.timeLimit || 30;
             document.getElementById('quiz-status').value = q.data.status || 'draft';
+            document.getElementById('quiz-start').value = tsToLocalInput(q.data.startDate);
+            document.getElementById('quiz-end').value = tsToLocalInput(q.data.endDate);
             document.getElementById('quiz-modal-title').textContent = 'Edit Quiz';
             APP_STATE.quizQuestions = q.data.questions || [];
             renderQuizQuestions();
@@ -2380,8 +2515,8 @@
             APP_STATE.quizQuestions.forEach(function(q, i) {
                 html += '<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--gray-50);border-radius:var(--radius-sm);margin-bottom:6px;border:1px solid var(--gray-200);">';
                 html += '<span style="font-weight:600;color:var(--royal-blue);min-width:30px;">' + (i + 1) + '.</span>';
-                html += '<div style="flex:1;"><div style="font-weight:500;font-size:14px;">' + q.questionText + '</div>';
-                html += '<div style="font-size:12px;color:var(--gray-500);">' + q.subject + ' — ' + q.topic + '</div></div>';
+                html += '<div style="flex:1;"><div style="font-weight:500;font-size:14px;">' + escHtml(q.questionText) + '</div>';
+                html += '<div style="font-size:12px;color:var(--gray-500);">' + escHtml(q.subject) + ' — ' + escHtml(q.topic) + '</div></div>';
                 html += '<button type="button" class="btn btn-danger btn-sm" onclick="APP_STATE.quizQuestions.splice(' + i + ',1);renderQuizQuestions();"><i class="fas fa-times"></i></button></div>';
             });
             c.innerHTML = html;
@@ -2578,6 +2713,7 @@
                     uploadedBy: auth.currentUser ? auth.currentUser.uid : null
                 });
                 showToast('File uploaded!', 'success');
+                sendPush('📚 New study material', title, 'normal');
                 closeModal('knowledge-modal');
                 document.getElementById('knowledge-form').reset();
                 loadKnowledgeFiles();
@@ -2610,10 +2746,10 @@
                     var pc = { normal: 'border-left-color:var(--royal-blue);', high: 'border-left-color:var(--warning);', urgent: 'border-left-color:var(--danger);' };
                     html += '<div class="announcement-item" style="' + (pc[d.priority] || pc.normal) + '">';
                     html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">';
-                    html += '<div><div class="announcement-title">' + (d.title || 'Untitled') + '</div>';
+                    html += '<div><div class="announcement-title">' + escHtml(d.title || 'Untitled') + '</div>';
                     html += '<div class="announcement-date">' + (d.createdAt ? new Date(d.createdAt.toDate()).toLocaleString() : 'Recently') + '</div></div>';
                     html += '<div class="announcement-actions"><button class="btn btn-primary btn-sm" onclick="editAnnouncement(\'' + a.id + '\')"><i class="fas fa-edit"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteAnnouncement(\'' + a.id + '\')"><i class="fas fa-trash"></i></button></div></div>';
-                    html += '<div class="announcement-body">' + (d.body || '') + '</div></div>';
+                    html += '<div class="announcement-body">' + escHtml(d.body || '') + '</div></div>';
                 });
                 c.innerHTML = html;
             } catch (err) { console.error(err); }
@@ -2627,6 +2763,7 @@
             var status = document.getElementById('announcement-status').value;
             if (!title || !body) return;
             try {
+                var notify = document.getElementById('announcement-notify').checked && status === 'published';
                 var data = { title: title, body: body, priority: prio, status: status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
                 if (id) { await db.collection('announcements').doc(id).update(data); showToast('Updated!', 'success'); }
                 else { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); data.createdBy = auth.currentUser ? auth.currentUser.uid : null; await db.collection('announcements').add(data); showToast('Created!', 'success'); }
@@ -2634,7 +2771,30 @@
                 document.getElementById('announcement-form').reset();
                 document.getElementById('announcement-id').value = '';
                 loadAnnouncements();
+                if (notify) {
+                    var pre = prio === 'urgent' ? '🚨 ' : prio === 'high' ? '❗ ' : '📢 ';
+                    sendPush(pre + title, body, prio);
+                }
             } catch (err) { showToast('Error: ' + err.message, 'error'); }
+        }
+        // ========================================
+        // PHONE NOTIFICATIONS (free): admin page -> Google Apps Script -> OneSignal -> students' phones
+        // Paste the Web App URL you get after deploying apps-script/Code.gs
+        // ========================================
+        var PUSH_PROXY_URL = 'https://script.google.com/macros/s/AKfycbxqqSopXq-VPsp0BSbae9q3WxIMOp61BWOigjtX8q81LK87GKiihGZ6ux50Px6TEUWl/exec';
+        async function sendPush(title, body, priority) {
+            if (!PUSH_PROXY_URL || PUSH_PROXY_URL.indexOf('PASTE_') === 0) { showToast('Phone notifications are not set up yet.', 'warning'); return false; }
+            try {
+                var idToken = await auth.currentUser.getIdToken();
+                var r = await fetch(PUSH_PROXY_URL, {
+                    method: 'POST', // no custom headers on purpose (avoids CORS preflight)
+                    body: JSON.stringify({ idToken: idToken, title: String(title).slice(0, 100), body: String(body).slice(0, 200), priority: priority || 'normal' })
+                });
+                var j = await r.json();
+                if (j.ok) { showToast('Phone notification sent', 'success'); return true; }
+                showToast('Notification not sent: ' + (j.error || 'unknown error'), 'error');
+            } catch (e) { showToast('Notification failed: ' + e.message, 'error'); }
+            return false;
         }
         function editAnnouncement(id) {
             db.collection('announcements').doc(id).get().then(function(d) {
@@ -2646,6 +2806,8 @@
                 document.getElementById('announcement-priority').value = data.priority || 'normal';
                 document.getElementById('announcement-status').value = data.status || 'draft';
                 document.getElementById('announcement-modal-title').textContent = 'Edit Announcement';
+                document.getElementById('announcement-notify').checked = false;
+                document.getElementById('announcement-notify-hint').textContent = 'Tick to send a notification for this edit. Only sent when Status is "Published".';
                 openModal('announcement-modal');
             });
         }
@@ -2884,7 +3046,7 @@
                 };
                 if (imageData) {
                     data.image = imageData;
-                    data.images = firebase.firestore.FieldValue.delete();
+                    if (id) data.images = firebase.firestore.FieldValue.delete();
                 }
                 if (id) { await db.collection('questions').doc(id).update(data); showToast('Question updated!', 'success'); }
                 else { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); data.createdBy = auth.currentUser ? auth.currentUser.uid : null; data.version = 1; await db.collection('questions').add(data); showToast('Question created!', 'success'); }
@@ -3915,18 +4077,60 @@
             if (APP_STATE.quizImportData.length === 0) { showToast('No data', 'warning'); return; }
             var confirmed = await customConfirm('Add ' + APP_STATE.quizImportData.length + ' questions to this quiz?', { type: 'info', title: 'Add to Quiz', confirmText: 'Add All' });
             if (!confirmed) return;
-            APP_STATE.quizImportData.forEach(function(q, i) {
-                APP_STATE.quizQuestions.push({
-                    id: 'import_' + Date.now() + '_' + i,
-                    questionText: q.questionText, options: q.options,
-                    correctAnswer: q.correctAnswer, subject: q.subject, topic: q.topic,
-                    explanation: q.explanation || '', isCustom: false, year: q.year || '',
-                    imageData: q.imageData || null
-                });
-            });
-            renderQuizQuestions();
-            closeModal('import-quiz-modal');
-            showToast('Added ' + APP_STATE.quizImportData.length + ' questions to quiz!', 'success');
+            var btn = document.getElementById('import-quiz-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading images...';
+            async function toUrl(img) {
+                if (!img) return null;
+                if (img.indexOf('http') === 0) return img;
+                if (img.indexOf('data:') === 0) {
+                    try {
+                        var blob = dataURLToBlob(img);
+                        if (!blob) return null;
+                        var f = new File([blob], 'quiz_img_' + Date.now() + '.png', { type: blob.type || 'image/png' });
+                        var r = await uploadToCloudinary(f);
+                        return r && r.secure_url ? r.secure_url : null;
+                    } catch (e) { console.error('Image upload failed', e); return null; }
+                }
+                return null;
+            }
+            try {
+                var letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 };
+                for (var i = 0; i < APP_STATE.quizImportData.length; i++) {
+                    var q = APP_STATE.quizImportData[i];
+                    var qUrls = [];
+                    if (q.imageData && Array.isArray(q.imageData)) {
+                        for (var a = 0; a < q.imageData.length; a++) { var u = await toUrl(q.imageData[a]); if (u) qUrls.push(u); }
+                    }
+                    var optImgs = [];
+                    if (q.optionImages) {
+                        for (var b = 0; b < q.optionImages.length; b++) {
+                            var oi = q.optionImages[b];
+                            var idx = letterToIdx[oi.option];
+                            if (idx === undefined || !oi.images) continue;
+                            for (var c = 0; c < oi.images.length; c++) { var ou = await toUrl(oi.images[c]); if (ou) optImgs.push({ optionIndex: idx, url: ou }); }
+                        }
+                    }
+                    var item = {
+                        id: 'import_' + Date.now() + '_' + i,
+                        questionText: q.questionText, options: q.options,
+                        correctAnswer: q.correctAnswer, subject: q.subject, topic: q.topic,
+                        explanation: q.explanation || '', isCustom: false, year: q.year || '',
+                        optionImages: optImgs
+                    };
+                    if (qUrls.length) item.images = { urls: qUrls, resourceType: 'image' };
+                    APP_STATE.quizQuestions.push(item);
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (i + 1) + '/' + APP_STATE.quizImportData.length;
+                }
+                renderQuizQuestions();
+                closeModal('import-quiz-modal');
+                showToast('Added ' + APP_STATE.quizImportData.length + ' questions to quiz!', 'success');
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check"></i> Import to Quiz';
+            }
         }
         function clearImportQuizPreview() {
             document.getElementById('import-quiz-preview').style.display = 'none';
